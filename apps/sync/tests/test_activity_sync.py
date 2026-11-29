@@ -111,6 +111,47 @@ def test_write_ride_efforts(activity_sync, detailed_activity, ride):
         activity_sync.write_ride_efforts(detailed_activity, ride)
         assert session.add.call_count == 2
         assert session.flush.call_count == 2
+        assert session.merge.call_count == 2
+
+
+def test_write_ride_efforts_records_segments_once(
+    activity_sync, detailed_activity, ride
+):
+    session = MagicMock()
+    hill = SimpleNamespace(
+        name="Hill",
+        id=7,
+        distance=804.672,
+        average_grade=6.5,
+        maximum_grade=11.0,
+        elevation_high=60.0,
+        elevation_low=30.0,
+        climb_category=0,
+    )
+    detailed_activity.segment_efforts = [
+        SimpleNamespace(
+            id=n,
+            elapsed_time=timedelta(seconds=90),
+            segment=hill,
+            achievements=[],
+            start_index=100 * n,
+            end_index=100 * n + 50,
+        )
+        for n in (1, 2, 3)
+    ]
+    with patch("freezing.sync.data.activity.meta.scoped_session", return_value=session):
+        activity_sync.write_ride_efforts(detailed_activity, ride)
+    (segment,) = [c.args[0] for c in session.merge.call_args_list]
+    assert (segment.id, segment.name) == (7, "Hill")
+    assert segment.distance == pytest.approx(0.5)
+    assert segment.elevation_high - segment.elevation_low == pytest.approx(98.4252)
+    assert (segment.average_grade, segment.maximum_grade) == (6.5, 11.0)
+    efforts = [c.args[0] for c in session.add.call_args_list]
+    assert [(e.start_index, e.end_index) for e in efforts] == [
+        (100, 150),
+        (200, 250),
+        (300, 350),
+    ]
 
 
 def test_write_ride_photo_primary(activity_sync, detailed_activity, ride):
