@@ -2,7 +2,8 @@
 title: Elevation Challenge
 description: |
   What goes up must come down, but only the up counts. The rider with the most
-  total elevation gain over the season, as Strava reports it, wins.
+  total elevation gain over the season, as Strava reports it, wins. E-bike
+  rides don't count.
 discord: 1575705528254996591
 sponsors: [124421702]
 fields:
@@ -32,5 +33,7 @@ query: |
     coalesce(sum(R.elevation_gain), 0) as elevation
   from lbd_athletes A
     join rides R on R.athlete_id = A.id
+  -- EBikeRide and EMountainBikeRide
+  where coalesce(R.ride_type, '') not like 'E%'
   group by A.id, A.display_name
   order by elevation desc, athlete_name asc
