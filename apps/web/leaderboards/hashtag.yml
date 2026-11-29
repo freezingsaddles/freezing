@@ -334,20 +334,38 @@ tags:
   - tag: tandem
     name: Tandem Rides
     description: |
-      Ride your tandem bike and tag the ride with <code>#tandem</code>. The rider who has the most tandem rides wins. Bonus points awarded for rides with a blind or visually impaired stoker (tag <code>#tandemVI</code>) or with a partner age 15 or under (<code>#tandemKid</code>).
-    # discord: 1446630946911686848
+      Ride a tandem and tag the ride with <code>#tandem</code>; the rider with the most tandem rides wins.
+      Rides tagged <code>#tandemVI</code> or <code>#tandemKid</code> count here too. Prior winners are eligible.
+      The sponsors ride tandems with the Metro Washington Association of Blind Athletes (MWABA), which provides
+      tandems and can pair you with a blind or low-vision partner, so you don't need your own tandem or partner;
+      watch the Discord channel for upcoming MWABA rides.
+      Whichever direction your relationship is headed, a tandem will get you there quicker! If you have a tandem
+      in the garage but your spouse believes riding it together will lead to divorce, bring it on an MWABA ride
+      or find a Freezing Saddles teammate to ride it with you.
+      See also the <a href="/pointless/hashtag/tandemVI">Tandem Rides - Visually Impaired</a> and
+      <a href="/pointless/hashtag/tandemKid">Tandem Kid</a> subprizes.
+    discord: 1576591817925992468
+    sponsors: [26341642, 17674988]
     rank_by: rides
 
   - tag: tandemVI
     name: Tandem Rides - Visually Impaired
     description: |
-      Ride your tandem bike and tag the ride with <code>#tandem</code>. The rider who has the most tandem rides wins. Bonus points awarded for rides with a blind or visually impaired stoker (tag <code>#tandemVI</code>) or with a partner age 15 or under (<code>#tandemKid</code>).
+      Ride a tandem with a blind or visually impaired stoker and tag the ride with <code>#tandemVI</code>;
+      the rider with the most such rides wins. MWABA can pair you with a partner. A subprize of
+      <a href="/pointless/hashtag/tandem">Tandem Rides</a>.
+    discord: 1576591817925992468
+    sponsors: [26341642, 17674988]
     rank_by: rides
 
   - tag: tandemKid
     name: Tandem Kid
     description: |
-      Ride your tandem bike and tag the ride with <code>#tandem</code>. The rider who has the most tandem rides wins. Bonus points awarded for rides with a blind or visually impaired stoker (tag <code>#tandemVI</code>) or with a partner age 15 or under (<code>#tandemKid</code>).
+      Ride a tandem with a kid and tag the ride with <code>#tandemKid</code>; the rider with the most such rides
+      wins. Tag-alongs and the like count as long as the kid has pedals. A subprize of
+      <a href="/pointless/hashtag/tandem">Tandem Rides</a>.
+    discord: 1576591817925992468
+    sponsors: [26341642, 17674988]
     rank_by: rides
 
   - tag: treats
