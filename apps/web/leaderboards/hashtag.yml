@@ -26,8 +26,10 @@ tags:
     name: Beerneuring
     description: |
       You must ride a bike (per contest rules – outdoors, no ELFs, etc) at least one mile to a brewing establishment and taste one beer that was brewed on site.
-      Tag your ride with with <code>#beerneuring</code>.
-    # discord: 1447781269156135064
+      Tag your ride with <code>#beerneuring</code>.
+      This year you have to post a tasting note. It doesn't have to be technical about the mouthfeel or the particular vintage of hops or anything like that. More like the beer's vibe.
+    discord: 1576699687476527266
+    sponsors: [1873089]
     rank_by: rides
     min_miles: 1
 
