@@ -329,7 +329,6 @@ class Segment(Base):
     name = Column(String(255), nullable=False)
     distance = Column(Double, nullable=True)  # miles
     average_grade = Column(Float, nullable=True)  # percent
-    maximum_grade = Column(Float, nullable=True)  # percent
     elevation_high = Column(Double, nullable=True)  # feet
     elevation_low = Column(Double, nullable=True)  # feet
     # Strava's 0 (none) to 5 (hors catégorie).

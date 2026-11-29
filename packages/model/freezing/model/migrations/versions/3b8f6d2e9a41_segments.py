@@ -19,7 +19,6 @@ def upgrade():
         sa.Column("name", sa.String(255), nullable=False),
         sa.Column("distance", sa.Double(), nullable=True),
         sa.Column("average_grade", sa.Float(), nullable=True),
-        sa.Column("maximum_grade", sa.Float(), nullable=True),
         sa.Column("elevation_high", sa.Double(), nullable=True),
         sa.Column("elevation_low", sa.Double(), nullable=True),
         sa.Column("climb_category", sa.Integer(), nullable=True),

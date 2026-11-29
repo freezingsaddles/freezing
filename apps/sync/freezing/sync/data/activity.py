@@ -97,7 +97,6 @@ def _segment(segment) -> Segment:
         name=segment.name,
         distance=_scaled(getattr(segment, "distance", None), 1 / _METERS_PER_MILE),
         average_grade=getattr(segment, "average_grade", None),
-        maximum_grade=getattr(segment, "maximum_grade", None),
         elevation_high=_scaled(
             getattr(segment, "elevation_high", None), _FEET_PER_METER
         ),
