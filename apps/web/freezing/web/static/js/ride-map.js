@@ -32,12 +32,17 @@ function create_zip_map(id, signups) {
 
 // The sign-ups played back in order, at a pace that does not depend on when
 // anyone registered, then held a while and played again.
-const ZIP_PLAY_SECONDS = 10, ZIP_HOLD_SECONDS = 4;
+const ZIP_PLAY_SECONDS = 4, ZIP_HOLD_SECONDS = 8, ESPLODE = 16;
 
 function animate_zip_map(id, signups) {
   const map = zip_map(id, signups, signups.start.slice());
   const {heat} = map;
-  const {start, then} = signups;
+  const {start} = signups;
+  const then = [];
+  for (let i = 0; i < ESPLODE; ++ i) {
+    then.push(...signups.then);
+  }
+
   let clock = 0, shown = 0, previous = 0, frame = 0;
 
   function tick(now) {
@@ -48,7 +53,7 @@ function animate_zip_map(id, signups) {
       heat.setLatLngs(start.slice());
     }
     const due = Math.min(then.length, Math.floor(then.length * clock / ZIP_PLAY_SECONDS));
-    for (; shown < due; shown++) heat.addLatLng([...then[shown], 1]);
+    for (; shown < due; shown++) heat.addLatLng([...then[shown], 1 / ESPLODE]);
     frame = requestAnimationFrame(tick);
   }
 

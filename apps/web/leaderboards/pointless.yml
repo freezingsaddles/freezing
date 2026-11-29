@@ -45,7 +45,7 @@ prizes:
     category: unsponsored
   - name: Extra Mile
     # discord: 1449623779167698954
-    category: unsupsponsored
+    category: hidden
   - url: /pointless/hashtag/420
     category: hidden
   - url: /pointless/hashtag/fire
