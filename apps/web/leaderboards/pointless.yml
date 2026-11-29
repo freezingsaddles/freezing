@@ -146,9 +146,9 @@ prizes:
   - url: /pointless/generic/suppleride
     category: unsponsored
   - url: /pointless/hashtag/tandem
-    category: unsponsored
+    category: active
   - url: /pointless/hashtag/tandemVI
-    category: hidden
+    category: active
   - url: /pointless/hashtag/tandemKid
     category: kids
   - url: /pointless/hashtag/thetacoride
