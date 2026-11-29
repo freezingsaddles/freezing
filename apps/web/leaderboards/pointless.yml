@@ -45,7 +45,7 @@ prizes:
     category: unsponsored
   - name: Extra Mile
     # discord: 1449623779167698954
-    category: unsupsponsored
+    category: hidden
   - url: /pointless/hashtag/420
     category: hidden
   - url: /pointless/hashtag/fire
@@ -67,6 +67,8 @@ prizes:
   - url: /pointless/segment/37893544
     category: active
   - url: /pointless/generic/alaska
+    category: active
+  - url: /pointless/generic/elevation
     category: active
   - url: /pointless/generic/doompatrol
     category: hidden
@@ -144,9 +146,9 @@ prizes:
   - url: /pointless/generic/suppleride
     category: unsponsored
   - url: /pointless/hashtag/tandem
-    category: unsponsored
+    category: active
   - url: /pointless/hashtag/tandemVI
-    category: hidden
+    category: active
   - url: /pointless/hashtag/tandemKid
     category: kids
   - url: /pointless/hashtag/thetacoride
