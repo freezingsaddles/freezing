@@ -328,6 +328,8 @@ class Segment(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=False)
     name = Column(String(255), nullable=False)
     distance = Column(Double, nullable=True)  # miles
+    # Strava's maximum_grade is left out: it is the steepest step in the elevation
+    # profile, so one bad sample sets it, e.g. 191.6% on a 0.5% average segment.
     average_grade = Column(Float, nullable=True)  # percent
     elevation_high = Column(Double, nullable=True)  # feet
     elevation_low = Column(Double, nullable=True)  # feet
