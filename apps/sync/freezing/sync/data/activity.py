@@ -16,7 +16,15 @@ from stravalib.model import (
 )
 
 from freezing.model import meta
-from freezing.model.orm import Athlete, Ride, RideEffort, RideError, RideGeo, RidePhoto
+from freezing.model.orm import (
+    Athlete,
+    Ride,
+    RideEffort,
+    RideError,
+    RideGeo,
+    RidePhoto,
+    Segment,
+)
 from freezing.sync.config import config, statsd
 from freezing.sync.exc import (
     ActivityNotFound,
@@ -72,6 +80,30 @@ def _end_date(activity: SummaryActivity) -> datetime:
 
 def _distance(activity: SummaryActivity) -> Distance:
     return _required(activity.distance, activity, "distance")
+
+
+_FEET_PER_METER = 3.28084
+_METERS_PER_MILE = 1609.344
+
+
+def _scaled(value: float | None, factor: float) -> float | None:
+    return None if value is None else value * factor
+
+
+def _segment(segment) -> Segment:
+    """Make the segment's row, in the units rides use, from an effort's summary of it."""
+    return Segment(
+        id=segment.id,
+        name=segment.name,
+        distance=_scaled(getattr(segment, "distance", None), 1 / _METERS_PER_MILE),
+        average_grade=getattr(segment, "average_grade", None),
+        maximum_grade=getattr(segment, "maximum_grade", None),
+        elevation_high=_scaled(
+            getattr(segment, "elevation_high", None), _FEET_PER_METER
+        ),
+        elevation_low=_scaled(getattr(segment, "elevation_low", None), _FEET_PER_METER),
+        climb_category=getattr(segment, "climb_category", None),
+    )
 
 
 class ActivitySync(BaseSync):
@@ -219,7 +251,16 @@ class ActivitySync(BaseSync):
             )
 
             # Then add them back in
+            efforts = []
             for se in strava_activity.segment_efforts or []:
+                if se.segment is None:
+                    raise DataEntryError(
+                        f"Segment effort {se.id} of activity {strava_activity.id} has no segment."
+                    )
+                efforts.append((se, se.segment))
+            for segment in {segment.id: segment for _, segment in efforts}.values():
+                session.merge(_segment(segment))
+            for se, segment in efforts:
                 pr = next(
                     (ach.rank for ach in se.achievements or [] if ach.type == "pr"),
                     None,
@@ -233,18 +274,16 @@ class ActivitySync(BaseSync):
                     False,
                 )
 
-                if se.segment is None:
-                    raise DataEntryError(
-                        f"Segment effort {se.id} of activity {strava_activity.id} has no segment."
-                    )
                 effort = RideEffort(
                     id=se.id,
                     ride_id=strava_activity.id,
                     elapsed_time=self._seconds_from_duration(se.elapsed_time),
-                    segment_name=se.segment.name,
-                    segment_id=se.segment.id,
+                    segment_name=segment.name,
+                    segment_id=segment.id,
                     personal_record=pr,
                     local_legend=legend,
+                    start_index=getattr(se, "start_index", None),
+                    end_index=getattr(se, "end_index", None),
                 )
 
                 self.logger.debug(

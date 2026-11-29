@@ -303,11 +303,40 @@ class RideEffort(Base):
     elapsed_time = Column(Integer, nullable=False)
     personal_record = Column(Integer, nullable=True)
     local_legend = Column(Boolean, nullable=True)
+    # Where in the ride's streams the effort starts and ends, so overlapping
+    # efforts on one climb can be told apart from repeats of it.
+    start_index = Column(Integer, nullable=True)
+    end_index = Column(Integer, nullable=True)
 
     def __repr__(self):
         return "<{} id={} segment_name={!r}>".format(
             self.__class__.__name__, self.id, self.segment_name
         )
+
+
+class Segment(Base):
+    """A Strava segment's shape, as an activity's efforts describe it.
+
+    Not wiped with the season's rides: it says nothing about who rode it.
+    """
+
+    __tablename__ = "segments"
+    __table_args__ = {
+        "mysql_engine": "InnoDB",
+        "mysql_charset": "utf8mb4",
+    }
+    id = Column(BigInteger, primary_key=True, autoincrement=False)
+    name = Column(String(255), nullable=False)
+    distance = Column(Double, nullable=True)  # miles
+    average_grade = Column(Float, nullable=True)  # percent
+    maximum_grade = Column(Float, nullable=True)  # percent
+    elevation_high = Column(Double, nullable=True)  # feet
+    elevation_low = Column(Double, nullable=True)  # feet
+    # Strava's 0 (none) to 5 (hors catégorie).
+    climb_category = Column(Integer, nullable=True)
+
+    def __repr__(self):
+        return f"<{self.__class__.__name__} id={self.id} name={self.name!r}>"
 
 
 class RidePhoto(Base):
