@@ -1,10 +1,14 @@
 ---
 title: The Myth of Sisyphus
 description: |
-  Take your bike up the same hill again and again. This prize rewards repeats of short hill
-  segments: ones that average at least 4% and are between a quarter mile and a mile long.
+  Ride your bike up the same hill. Again. And again. And again. This prize rewards hill repeats.
+  Short steep segments count (think <a href="https://www.strava.com/segments/1291946" rel="noreferrer" target="_blank">Mormon Hill</a>,
+  not <a href="https://www.strava.com/segments/639830" rel="noreferrer" target="_blank">Massanutten</a>,
+  definitely not <a href="https://www.strava.com/segments/1081507" rel="noreferrer" target="_blank">Hains Point</a>).
+  The more repeats in one ride, the more points. Overlapping segments are excluded. The exact scoring system is
+  subject to change in the first half of the competition.
   <blockquote class="mt-2 mb-0">
-    &ldquo;The struggle itself towards the heights is enough to fill a man's heart.
+    &ldquo;The struggle itself towards the heights is enough to fill a cyclist's heart.
     One must imagine Sisyphus happy.&rdquo; &mdash; Albert Camus
   </blockquote>
 discord: 1576641346733736317
