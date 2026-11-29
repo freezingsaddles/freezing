@@ -1,0 +1,96 @@
+---
+title: The Myth of Sisyphus
+description: |
+  Take your bike up the same hill again and again. This prize rewards repeats of short hill
+  segments: ones that average at least 4% and are between a quarter mile and a mile long.
+  <blockquote class="mt-2 mb-0">
+    &ldquo;The struggle itself towards the heights is enough to fill a man's heart.
+    One must imagine Sisyphus happy.&rdquo; &mdash; Albert Camus
+  </blockquote>
+discord: 1576641346733736317
+sponsors: [48773683]
+fields:
+  - name: athlete_id
+    visible: false
+  - name: athlete_name
+    label: Rider
+    type: athlete
+  - name: climbs
+    label: Climbs
+    type: number
+    format: "{0:.0f}"
+  - name: climbed
+    label: Climbed (ft)
+    type: number
+    format: "{0:,.0f}"
+  - name: points
+    label: Points
+    type: number
+    format: "{0:,.0f}"
+    rank_by: true
+  - name: ride_ids
+    visible: false
+query: |
+  with hills as (
+    -- Efforts on short, steady climbs, where in the ride they fall.
+    select
+      E.ride_id,
+      E.segment_id,
+      E.start_index,
+      E.end_index,
+      S.distance,
+      S.elevation_high - S.elevation_low as rise
+    from ride_efforts E
+      join segments S on S.id = E.segment_id
+    where S.distance between 0.25 and 1
+      and S.average_grade >= 4
+      and S.elevation_high > S.elevation_low
+      and E.start_index is not null
+      and E.end_index is not null
+  ),
+  reach as (
+    select
+      H.*,
+      max(H.end_index) over (
+        partition by H.ride_id order by H.start_index, H.end_index
+        rows between unbounded preceding and 1 preceding
+      ) as reached
+    from hills H
+  ),
+  climbs as (
+    -- Overlapping efforts are one climb of one hill, not several.
+    select
+      R.*,
+      sum(R.reached is null or R.start_index > R.reached) over (
+        partition by R.ride_id order by R.start_index, R.end_index
+        rows unbounded preceding
+      ) as climb
+    from reach R
+  ),
+  named as (
+    -- A climb is known by its longest segment, so each repeat is the same hill.
+    select
+      C.*,
+      row_number() over (
+        partition by C.ride_id, C.climb order by C.distance desc, C.segment_id
+      ) as pick
+    from climbs C
+  ),
+  repeats as (
+    select ride_id, segment_id, max(rise) as rise, count(*) as times
+    from named
+    where pick = 1
+    group by ride_id, segment_id
+  )
+  select
+    A.id as athlete_id,
+    A.display_name as athlete_name,
+    sum(P.times) as climbs,
+    sum(P.rise * P.times) as climbed,
+    sum(P.rise * pow(P.times, 1.5)) as points,
+    group_concat(distinct hex(P.ride_id)) as ride_ids
+  from repeats P
+    join rides R on R.id = P.ride_id
+    join lbd_athletes A on A.id = R.athlete_id
+  group by A.id, A.display_name
+  order by points desc, athlete_name asc
