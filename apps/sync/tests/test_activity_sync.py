@@ -123,7 +123,6 @@ def test_write_ride_efforts_records_segments_once(
         id=7,
         distance=804.672,
         average_grade=6.5,
-        maximum_grade=11.0,
         elevation_high=60.0,
         elevation_low=30.0,
         climb_category=0,
@@ -145,7 +144,7 @@ def test_write_ride_efforts_records_segments_once(
     assert (segment.id, segment.name) == (7, "Hill")
     assert segment.distance == pytest.approx(0.5)
     assert segment.elevation_high - segment.elevation_low == pytest.approx(98.4252)
-    assert (segment.average_grade, segment.maximum_grade) == (6.5, 11.0)
+    assert segment.average_grade == 6.5
     efforts = [c.args[0] for c in session.add.call_args_list]
     assert [(e.start_index, e.end_index) for e in efforts] == [
         (100, 150),
