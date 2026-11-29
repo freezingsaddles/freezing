@@ -51,15 +51,17 @@ class SyncTest extends munit.FunSuite:
       !gone(id)
     def channel(id: Long)                                 =
       if forumFails then throw DiscordError(403, "Missing Access")
-      Channel(id, if id == forum then 15 else 0, 1L)
+      Channel(id, if id == forum || id == draft then 15 else 0, 1L)
     def activeThreads(guild: Long)                        = threads
   end FakeDiscord
 
   private val socks    = 100L
   private val scavhunt = 200L
   private val forum    = 300L
-  private val channels =
-    Channels(Map("socks" -> socks, "scavhunt" -> scavhunt, "bingo" -> forum))
+  private val draft    = 400L
+  private val channels = Channels(
+    Map("socks" -> socks, "scavhunt" -> scavhunt, "bingo" -> forum, "dqa" -> draft, "dqb" -> draft)
+  )
   private val since    = LocalDateTime.of(2026, 1, 1, 0, 0)
   private val clock    = () => LocalDateTime.of(2026, 2, 1, 12, 0)
 
@@ -344,4 +346,43 @@ class SyncTest extends munit.FunSuite:
     val discord = FakeDiscord()
     discord.threads = bingoPosts
     assertEquals(cycle(discord, config(rideTags = true)).creates.map(_.channelId), List(301L))
+
+  private def event(id: Long, name: String) =
+    DiscordThread(id, draft, name, archived = false, locked = false)
+  private val games                         = List(
+    event(401, "Jan 1 5pm - Rose Bowl"),
+    event(402, "Jan 3 2pm - PWHL: Frost (A) vs Sea Lions (B)"),
+    event(403, "How to play"),
+  )
+
+  test("a scheduled forum's photo is a pick for the next event to kick off after its ride"):
+    transact(ds):
+      // Rides are in UTC: noon and 11pm in New York on January 1st.
+      ride(10, 1, "Before the Rose Bowl", LocalDateTime.of(2027, 1, 1, 17, 0))
+      ride(11, 2, "After kickoff", LocalDateTime.of(2027, 1, 2, 4, 0))
+      ride(12, 2, "Too late for anything", LocalDateTime.of(2027, 1, 4, 12, 0))
+      photo("p1", 10, Some("Roses #DQA"))
+      photo("p2", 11, Some("Frosty #dqa"))
+      photo("p3", 11, Some("Sea lions #DQB"))
+      photo("p4", 12, Some("#dqb"))
+    val discord = FakeDiscord()
+    discord.threads = games
+    val p       = cycle(discord)
+    assertEquals(
+      rows().map(r => (r.photoId, r.channelId, r.parentId)),
+      List(("p1", 401L, Some(draft)), ("p2", 402L, Some(draft)), ("p3", 402L, Some(draft))),
+    )
+    assertEquals(p.unmatched.map(_.photoId), List("p4"))
+    // A game moved but still ahead of the ride keeps its picks.
+    discord.calls.clear()
+    discord.threads = List(event(401, "Jan 1 5pm - Rose Bowl"), event(402, "Jan 2 9am - Frost"))
+    assert(cycle(discord).isEmpty)
+    // Moved ahead of the ride, its picks fall to the next game, which also takes the late
+    // photo; a closed post keeps its own.
+    discord.threads = List(event(402, "Jan 1 10pm - Frost"), event(404, "Jan 5 12pm - Curling"))
+    assertEquals(cycle(discord).summary, "3 to post, 0 to edit, 2 to delete")
+    assertEquals(
+      rows().map(r => (r.photoId, r.channelId)),
+      List(("p1", 401L), ("p2", 404L), ("p3", 404L), ("p4", 404L)),
+    )
 end SyncTest

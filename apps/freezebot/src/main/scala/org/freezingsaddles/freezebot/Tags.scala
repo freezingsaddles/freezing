@@ -16,11 +16,13 @@ case class Channels(byTag: Map[String, Long]):
   def ids: Set[Long]              = byTag.values.toSet
 
   /** The channels that are forums: those of the tags [[Forum]] names. */
-  def forumIds: Set[Long]            = byTag
+  def forumIds: Set[Long]               = byTag
     .collect:
-      case (t, c) if Forum.tags(t) => c
+      case (t, c) if Forum.tags(t) || Forum.scheduled(t) => c
     .toSet
-  def forums(channel: Long): Boolean = forumIds(channel)
+  def forums(channel: Long): Boolean    = forumIds(channel)
+  def scheduled(channel: Long): Boolean = byTag.exists((t, c) => c == channel && Forum.scheduled(t))
+end Channels
 
 object Channels:
   /** One configured tag: its names (the tag and its alt) and the channel. */

@@ -49,9 +49,29 @@ one swap off, counts.
 
 Once posted, a photo stays under its post while the caption still fits it or
 the post has closed; a caption changed to another item moves it. The tags
-that work this way are named in `Forum.scala` (only `bingo`); a forum's
+that work this way are named in `Forum.scala` (`tags`, only `bingo`); a forum's
 channel id is its `discord` in `hashtag.yml` as for any other tag, and the bot
 also needs Send Messages in Threads there.
+
+## Draft Queens, a scheduled forum
+
+The `dqa` and `dqb` tags share a forum with a post per sporting event, its
+title starting with the kickoff in the competition's zone:
+
+    Jan 3 2pm - PWHL: Minnesota Frost (A) vs San Jose Sea Lions (B)
+
+`January 3rd 2:30 PM` and `Jan 3 14:00` read too. The caption names a team,
+not the event, so a photo goes under the open post with the earliest kickoff
+after its ride began: picks close at kickoff, a late one falls to the next
+event, and a ride synced late still lands where it was made. Posts without a
+kickoff, such as the rules, are never chosen. A rescheduled event moves the
+picks it no longer fits; a closed post keeps its own. Two events kicking off at
+once, or none to come, leave the photo unposted and logged, as for bingo.
+
+Discord only lists open posts, so keep an event's post open until its picks
+are in: a ride from before kickoff that syncs after the post closes goes to
+the next event. The forum's auto-archive also closes a post nobody has written
+in, so set it to a week. The tags are named in `Forum.scala` (`scheduled`).
 
 `freezebot_posts` is Freezebot's own table, created on start and never read by
 the Python side, keyed by photo id and channel id (a forum post's thread id, with the forum in
