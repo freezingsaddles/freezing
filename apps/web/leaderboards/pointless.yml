@@ -89,6 +89,8 @@ prizes:
     category: hidden
   - url: /pointless/hashtag/lolfunny
     category: active
+  - url: /pointless/hashtag/livemas
+    category: active
   - url: /pointless/hashtag/londonbridge
     category: unsponsored
   - name: Loopy for Arlington
