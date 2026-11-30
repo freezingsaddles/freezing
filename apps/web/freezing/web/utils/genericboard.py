@@ -163,17 +163,30 @@ def format_rows(rows, board) -> list[dict[str, Any]]:
             {f.name: format_field(f, row) for f in board.fields} for row in rows
         ]
         rank_by = next(iter([f.name for f in board.fields if f.rank_by]), None)
-        return formatted if rank_by is None else rank_rows(formatted, rank_by)
+        if rank_by is None:
+            return formatted
+        places = ranks(
+            [(row._mapping["athlete_id"], row._mapping[rank_by]) for row in rows],
+            banned,
+        )
+        return [{**row, "rank": place} for row, place in zip(formatted, places)]
     except KeyError as ke:
         raise RuntimeError(f"Field not found in result row: {ke}") from ke
 
 
-def rank_rows(rows, rank_by, index=1, rank=0, rank_value=None) -> list[dict[str, Any]]:
-    if len(rows) == 0:
-        return rows
-    head, *tail = rows
-    head_value = head[rank_by]
-    head_rank = rank if index > 1 and head_value == rank_value else index
-    return [{**head, "rank": head_rank}] + rank_rows(
-        tail, rank_by, 1 + index, head_rank, head_value
-    )
+def ranks(rows: list[tuple[int, Any]], ineligible: list[int]) -> list[int | None]:
+    """Rank (athlete id, score) pairs, already in order, skipping the ineligible.
+
+    Tied scores share a rank, and an ineligible rider has none.
+    """
+    places: list[int | None] = []
+    place, score, count = None, None, 0
+    for athlete_id, value in rows:
+        if athlete_id in ineligible:
+            places.append(None)
+            continue
+        count += 1
+        if count == 1 or value != score:
+            place, score = count, value
+        places.append(place)
+    return places

@@ -67,7 +67,7 @@
                 </tr>
                 {% for a, b, c, d, e in data.tdata %}
                     <tr>
-                        <td class="number rank">{{ loop.index }}</td>
+                        <td class="number rank">{{ data.ranks[loop.index0] or "" }}</td>
                         <td>
                             {% if a in banned %}
                                 <a href="/people/{{ a }}"

@@ -105,7 +105,7 @@
                 </tr>
                 {% for a, b, c, d, e, f, g in tdata %}
                     <tr class="{{ a | myself }}">
-                        {% if not judged %}<td class="number rank">{{ f }}</td>{% endif %}
+                        {% if not judged %}<td class="number rank">{{ f or "" }}</td>{% endif %}
                         <td>
                             {% if a in banned %}
                                 <a href="/people/{{ a }}"
