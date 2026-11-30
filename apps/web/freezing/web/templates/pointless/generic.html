@@ -87,7 +87,7 @@
                     <tbody>
                         {% for row in data %}
                             <tr class="{{ row.athlete_id | myself }}">
-                                <td class="number rank">{{ row.rank }}</td>
+                                <td class="number rank">{{ row.rank or "" }}</td>
                                 {% for field in fields %}
                                     {% if field.visible %}
                                         <td class="{{ field.type }}">{{ row[field.name] | safe }}</td>
