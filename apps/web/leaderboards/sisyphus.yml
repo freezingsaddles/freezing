@@ -47,7 +47,8 @@ query: |
     from ride_efforts E
       join segments S on S.id = E.segment_id
     where S.distance between 0.25 and 1
-      and S.average_grade >= 4
+      -- Local segments averaging over 10% are bad elevation data.
+      and S.average_grade between 4 and 10
       and S.elevation_high > S.elevation_low
       and E.start_index is not null
       and E.end_index is not null
