@@ -250,7 +250,6 @@ tags:
     freezebot: true
     sponsors: [6946834]
     rank_by: rides
-    default_view: photos
     min_miles: 1
 
   - tag: moremtb
