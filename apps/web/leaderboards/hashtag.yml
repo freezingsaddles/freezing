@@ -240,6 +240,19 @@ tags:
       Number of rides where you fell 😨🚲😱 (tagged with <code>#londonbridge</code>).
     rank_by: rides
 
+  - tag: livemas
+    name: Live Más
+    description: |
+      Ride at least a mile to a Taco Bell, order something, and tag a <em>photo</em> of it
+      with <code>#livemas</code> in the photo's description on Strava. One Taco Bell per ride,
+      and each Taco Bell counts once. Most Taco Bells visited wins; the sponsor scores the visits.
+    discord: 1576766778611081276
+    freezebot: true
+    sponsors: [6946834]
+    rank_by: judged
+    default_view: photos
+    min_miles: 1
+
   - tag: moremtb
     name: More Mountain Biking
     description: |
