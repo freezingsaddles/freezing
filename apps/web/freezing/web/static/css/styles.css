@@ -288,7 +288,8 @@ nav.bg-light {
 }
 
 .square-map,
-.c3-wide {
+.c3-wide,
+.prize-frame {
     width: 100%;
     aspect-ratio: 1;
 }
@@ -513,7 +514,7 @@ body.logged-in #sect-main {
         overflow-y: auto;
     }
 
-    .c3-wide {
+    .c3-wide, .prize-frame {
         aspect-ratio: 1.5;
     }
 }
