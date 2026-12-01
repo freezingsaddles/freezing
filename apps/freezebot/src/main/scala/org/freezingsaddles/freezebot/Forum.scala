@@ -1,6 +1,6 @@
 package org.freezingsaddles.freezebot
 
-import java.time.{LocalDate, MonthDay}
+import java.time.{Instant, LocalDate, LocalDateTime, LocalTime, MonthDay, ZoneId}
 import scala.util.Try
 import scala.util.matching.Regex
 
@@ -13,6 +13,12 @@ import scala.util.matching.Regex
 object Forum:
   /** The tags run this way. Their `discord` in hashtag.yml is the forum channel. */
   val tags: Set[String] = Set("bingo")
+
+  /** The tags whose forum has a post per event, titled with its kickoff (`Jan 3 2pm - PWHL: Frost
+    * (A) vs Sea Lions (B)`). A photo is a pick for the first event to kick off after its ride
+    * began, whatever the caption says, so a pick made after kickoff falls to the next event.
+    */
+  val scheduled: Set[String] = Set("dqa", "dqb")
 
   /** Discord channel types GUILD_FORUM and GUILD_MEDIA. */
   val channelTypes: Set[Int] = Set(15, 16)
@@ -45,6 +51,43 @@ object Forum:
     months.indexWhere(m => m == n || (n.length >= 3 && m.startsWith(n))) match
       case -1 => None
       case i  => Some(i + 1)
+
+  private val kickoffPrefix =
+    """(?i)^\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(?:([ap])\.?m\.?)?(?![\p{L}\p{N}]).*$""".r
+
+  /** When a scheduled post's event starts: the month, day and time its title begins with, in the
+    * competition's zone and the given year. `Jan 3 2pm`, `January 3rd 2:30 PM` and `Jan 3 14:00`
+    * all read; a title without a time, such as a rules post, has none.
+    */
+  def kickoff(title: String, year: Int, zone: ZoneId): Option[Instant] = title match
+    case kickoffPrefix(m, d, h, min, ampm) if ampm != null || min != null =>
+      for
+        mm    <- month(m)
+        hour  <- Option(h.toInt).map: hh =>
+                   Option(ampm).map(_.toLowerCase) match
+                     case Some("a") => if hh == 12 then 0 else hh
+                     case Some(_)   => if hh == 12 then 12 else hh + 12
+                     case None      => hh
+        minute = Option(min).map(_.toInt).getOrElse(0)
+        time  <- Try(LocalTime.of(hour, minute)).toOption
+        date  <- Try(LocalDate.of(year, mm, d.toInt)).toOption
+      yield LocalDateTime.of(date, time).atZone(zone).toInstant
+    case _                                                                => None
+
+  /** The post a ride that began at `start` is a pick for: the one with the earliest kickoff after
+    * it, or why there is none. Two events kicking off at once are nobody's.
+    */
+  def next[A](start: Instant, zone: ZoneId, posts: List[(A, String)]): Either[String, A] =
+    val year     = start.atZone(zone).getYear
+    val upcoming = posts
+      .flatMap((p, title) => kickoff(title, year, zone).map(p -> _))
+      .filter(_._2.isAfter(start))
+      .sortBy(_._2)
+    upcoming match
+      case Nil                             => Left("no open event kicks off after the ride")
+      case (_, a) :: (_, b) :: _ if a == b => Left(s"two open events kick off at $a")
+      case (p, _) :: _                     => Right(p)
+  end next
 
   def parseTitle(name: String): Title =
     val (date, item)      = name match

@@ -1,7 +1,7 @@
 package org.freezingsaddles.freezebot
 
 import com.augustnagro.magnum.{connect, transact}
-import java.time.LocalDateTime
+import java.time.{LocalDateTime, ZoneId, ZoneOffset}
 import javax.sql.DataSource
 import scala.util.Try
 import scala.util.control.NonFatal
@@ -61,9 +61,10 @@ object Sync:
     * `rideTags`, a ride whose name carries a tag that none of its photos' captions do puts its
     * primary photo in that channel, which is the website's rule for the photo boards.
     *
-    * When the tag's channel is a forum, the photo goes under the open post its caption names (see
-    * [[Forum]]). One already posted stays where it is as long as its caption still fits that post,
-    * or the post is no longer open; a caption changed to a different item moves it.
+    * When the tag's channel is a forum, the photo goes under the open post its caption names, or
+    * for a scheduled forum the next event to kick off after its ride began (see [[Forum]]). One
+    * already posted stays where it is as long as that post is still the right one, or is no longer
+    * open; a caption changed to a different item, or an event rescheduled, moves it.
     */
   def desired(
       photos: List[Photo],
@@ -72,6 +73,7 @@ object Sync:
       siteUrl: String,
       forums: Forums,
       posted: List[Post],
+      zone: ZoneId,
   ): (List[Desired], List[Unmatched]) =
     val byRide  = photos.groupBy(_.rideId)
     val results = photos.flatMap: photo =>
@@ -88,32 +90,45 @@ object Sync:
       (own ++ inherited).toList.sorted.map: channel =>
         if !channels.forums(channel) then Right(desire(channel, None))
         else
-          val names   = channels.byTag
+          val names          = channels.byTag
             .collect:
               case (t, c) if c == channel => t
             .toSet
-          val key     = Forum.key(if own(channel) then caption else photo.rideName, names)
-          val open    = forums.getOrElse(channel, Left("forum not read"))
-          val current = posted.find(p => p.photoId == photo.id && p.parentId.contains(channel))
-          val stays   = current.filter: p =>
+          val open           = forums.getOrElse(channel, Left("forum not read"))
+          val current        = posted.find(p => p.photoId == photo.id && p.parentId.contains(channel))
+          val (fits, choose) =
+            if channels.scheduled(channel) then
+              val start                              = photo.startDate.toInstant(ZoneOffset.UTC)
+              def pick(threads: List[DiscordThread]) =
+                Forum.next(start, zone, threads.map(t => t -> t.name))
+              (
+                (t: DiscordThread) => open.toOption.flatMap(pick(_).toOption).contains(t),
+                pick,
+              )
+            else
+              val key = Forum.key(if own(channel) then caption else photo.rideName, names)
+              (
+                (t: DiscordThread) => key.exists(k => Forum.fits(k, Forum.parseTitle(t.name))),
+                (threads: List[DiscordThread]) =>
+                  key match
+                    case None    => Left("nothing after the tag")
+                    case Some(k) =>
+                      Forum.choose(
+                        k,
+                        photo.localStartDate.toLocalDate,
+                        threads.map(t => t -> Forum.parseTitle(t.name)),
+                      ),
+              )
+          val stays          = current.filter: p =>
             open.toOption.flatMap(_.find(_.id == p.channelId)) match
               case None    => true // not open any more, or unreadable: leave it be
-              case Some(t) => key.exists(k => Forum.fits(k, Forum.parseTitle(t.name)))
+              case Some(t) => fits(t)
           stays match
             case Some(p) => Right(desire(p.channelId, Some(channel)))
             case None    =>
               open
-                .flatMap: threads =>
-                  key match
-                    case None    => Left("nothing after the tag")
-                    case Some(k) =>
-                      Forum
-                        .choose(
-                          k,
-                          photo.localStartDate.toLocalDate,
-                          threads.map(t => t -> Forum.parseTitle(t.name)),
-                        )
-                        .map(t => desire(t.id, Some(channel)))
+                .flatMap(choose)
+                .map(t => desire(t.id, Some(channel)))
                 .left
                 .map(Unmatched(photo.id, channel, _))
           end match
@@ -212,6 +227,7 @@ object Sync:
       config.siteUrl,
       forums(discord, channels.forumIds),
       posted,
+      config.zone,
     )
     plan(wanted, posted, channels.ids, config.since, config.maxPosts, unmatched)
   end plan
