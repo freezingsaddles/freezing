@@ -140,7 +140,7 @@ prizes:
   - url: /pointless/generic/avgdist
     category: unsponsored
   - url: /pointless/hashtag/singlespeed
-    category: hidden
+    category: active
   - url: /pointless/hashtag/socks
     category: hidden
   - url: /pointless/hashtag/stem
