@@ -315,8 +315,10 @@ tags:
   - tag: singlespeed
     name: Singlespeed
     description: |
-      Most singlespeed miles wins. Fixed gear counts, but isn't required. If your bike is cluttered with unnecessary gears, just don't shift the entire ride and it counts. Tag your rides <code>#singlespeed</code>.
-    # discord: 1447780972480303255
+      Most singlespeed miles wins. Ride anything without derailleurs or multiple gears, or if you have them,
+      simply don't change them for the entire ride. Tag your Strava rides <code>#singlespeed</code> to have them counted.
+    discord: 1577156621187154012
+    sponsors: [53689389]
     rank_by: miles
 
   - tag: socks
