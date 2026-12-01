@@ -476,6 +476,11 @@ def login_page(state: str | None = None) -> str:
     )
 
 
+def _competition_team(team: Team | None) -> Team | None:
+    """Return the team unless it is an observer club, which is no way in."""
+    return None if team is None or team.id in config.OBSERVER_TEAMS else team
+
+
 def _refresh_team(athlete: Athlete) -> Team | None:
     """
     Ask Strava for the athlete's clubs rather than wait for its notice of joining.
@@ -545,7 +550,7 @@ def register():
         if athlete_id
         else None
     )
-    team = (
+    team = _competition_team(
         meta.scoped_session()
         .query(Team)
         .join(Athlete)
@@ -562,7 +567,7 @@ def register():
         return redirect(url_for(".register", step="login"))
 
     if step == "club" and "refresh" in request.args and athlete and not team:
-        team = _refresh_team(athlete)
+        team = _competition_team(_refresh_team(athlete))
 
     # Both forms live on the Wordpress site, which redirects back to this step;
     # the friends' form adds friend=true. The Next button for riders already
