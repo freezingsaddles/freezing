@@ -3,7 +3,7 @@ name: Michigander Snow Day Rides
 title: Michigander - You call THAT a snow day?! - Prize
 description: |
   <p>Riders who have ridden on the most official OPM snow days, or if no snow days are declared, on Michigan Day (Monday, January 18th). Ties to be broken by total mileage.</p>
-  <p>Current official snow days: none yet</p>
+  <p>Snow days are the days <a href="https://www.opm.gov/status/" target="_blank" rel="noreferrer">OPM</a> closes federal offices in the Washington, DC area.</p>
 discord: 1577477314185531523
 sponsors: [281386]
 fields:
@@ -33,7 +33,8 @@ query: |
     sum(R.distance) as distance
   from athletes A
     join tzrides R on R.athlete_id=A.id
-  -- Michigan Day until OPM declares a snow day; then list the snow days instead.
-  where R.start_date in (date('2027-01-18'))
+  where R.start_date in (select day from opm_closures)
+     or (not exists (select 1 from opm_closures)
+         and R.start_date = makedate(year(R.start_date), 18))
   group by athlete_id, athlete_name
   order by days desc, distance desc;
