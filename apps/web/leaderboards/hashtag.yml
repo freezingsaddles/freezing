@@ -91,6 +91,18 @@ tags:
       Remember the ubiquitous yellow caution sign “Baby of Board” signs of the 1980s?  Well, this year, snap a photo each time to see a unique design/style of one during a ride, share it on your Strava ride and hashtag your Strava ride title with <code>#BoB</code>.
     rank_by: rides
 
+  - tag: book
+    name: The Book Prize
+    description: |
+      Ride to something bookish, take a picture of it, and tag the <em>photo</em> with
+      <code>#book</code> in its description on Strava. One per day, and each place counts once.
+      What counts will change through the season; see the rules.
+    discord: 1577476475576262666
+    freezebot: true
+    sponsors: [12125159]
+    rank_by: days
+    default_view: photos
+
   - tag: bridge
     name: The Bridge Prize
     description: |
