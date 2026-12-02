@@ -10,6 +10,7 @@ from freezing.sync.autolog import log
 from freezing.sync.config import config, init_logging
 from freezing.sync.data.activity import ActivitySync
 from freezing.sync.data.athlete import AthleteSync
+from freezing.sync.data.opm import OpmSync
 from freezing.sync.data.photos import POLL_INTERVAL, PhotoSync
 from freezing.sync.data.streams import StreamSync
 from freezing.sync.data.weather import WeatherSync
@@ -42,6 +43,7 @@ def main():
     athlete_sync = AthleteSync()
     photo_sync = PhotoSync()
     stream_sync = StreamSync()
+    opm_sync = OpmSync()
 
     # Every hour run a sync on the activities for athletes
     # falling into the specified segment (those whose athlete_id modulo
@@ -78,6 +80,12 @@ def main():
 
     # Sync athletes every hour
     scheduler.add_job(athlete_sync.sync_athletes, "cron", minute="30")
+
+    # Federal office closures, for the Michigander prize's snow days. OPM
+    # announces a closure the evening before or early that morning.
+    scheduler.add_job(
+        opm_sync.sync_closures, "cron", hour="6,18", timezone=config.TIMEZONE
+    )
 
     # Look for photos due a fetch. Only rides whose backoff has come round are
     # read, so this costs one indexed query on the passes where none have.

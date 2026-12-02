@@ -314,6 +314,22 @@ class RideEffort(Base):
         )
 
 
+class OpmClosure(Base):
+    """A day OPM closed federal offices in the Washington, DC area this season."""
+
+    __tablename__ = "opm_closures"
+    __table_args__ = {
+        "mysql_engine": "InnoDB",
+        "mysql_charset": "utf8mb4",
+    }
+    day = Column(Date, primary_key=True)
+    opm_id = Column(BigInteger, nullable=False)  # the announcement's Id
+    status = Column(String(255), nullable=False)
+
+    def __repr__(self):
+        return f"<{self.__class__.__name__} day={self.day}>"
+
+
 class Segment(Base):
     """A Strava segment's shape, as an activity's efforts describe it.
 

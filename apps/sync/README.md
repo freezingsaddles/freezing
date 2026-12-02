@@ -92,6 +92,9 @@ APP_SETTINGS=local.cfg freezing-sync-activities
 
 # Sync weather data for all rides (requires VISUAL_CROSSING_API_KEY)
 APP_SETTINGS=local.cfg freezing-sync-weather
+
+# Fetch this season's federal office closures (snow days) from OPM
+APP_SETTINGS=local.cfg freezing-sync-opm
 ```
 
 > **Note:** The free tier of Visual Crossing allows 1000 records per day. Weather results are
