@@ -83,7 +83,7 @@ object FormCsv:
                     email = at(email),
                     stravaId = Some(id),
                     teamCaptain = at(captain).equalsIgnoreCase("yes"),
-                    playing = playing.flatMap(c => Submission.playing(at(c))),
+                    playing = playing.map(c => Submission.playing(at(c))),
                   ),
                 )
               // Line numbers count the header as line 1, as a spreadsheet would show them.
