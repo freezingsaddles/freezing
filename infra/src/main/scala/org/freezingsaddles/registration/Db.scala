@@ -105,8 +105,8 @@ object Registrations:
 
   /** Records the submission and sets the athlete's registration from it: any submission, even an
     * older one, says they registered; their latest says whether they are a friend, replacing what
-    * the web app or an earlier submission said. They are a friend when they answered that they
-    * won't play.
+    * the web app or an earlier submission said. They are a friend when the form asked whether
+    * they'll play and they didn't say yes.
     *
     * @return
     *   the outcome, and whether they are a friend

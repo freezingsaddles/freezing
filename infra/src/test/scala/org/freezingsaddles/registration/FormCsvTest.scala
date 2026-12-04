@@ -94,6 +94,16 @@ class FormCsvTest extends munit.FunSuite:
       ),
     )
 
+  test("a play answer left unselected is a friend's; a form that didn't ask says nothing"):
+    def parsed(csv: String) =
+      val Right((List(row), Nil)) = FormCsv.parse(csv.getBytes(UTF_8), "<m>"): @unchecked
+      row.form.playing
+    assertEquals(parsed(single.replace("\"Just watching\"", "\"\"")), Some(false))
+    val unasked             = single
+      .replace(",\"Gonna play?\"", "")
+      .replace(",\"Just watching\"", "")
+    assertEquals(parsed(unasked), None)
+
   test("a file that isn't an export says why"):
     assertEquals(
       FormCsv.parse("name,address\nAnn,here\n".getBytes(UTF_8), "<m>"),
