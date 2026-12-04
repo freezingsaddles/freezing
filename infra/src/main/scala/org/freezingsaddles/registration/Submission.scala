@@ -11,17 +11,18 @@ case class Submission(
       */
     stravaId: Option[Long],
     teamCaptain: Boolean,
-    /** Their answer to "Gonna play?", None when they gave none. */
+    /** Their answer to "Gonna play?", None when the form didn't ask. */
     playing: Option[Boolean] = None,
 )
 
 object Submission:
-  /** The email prints the answer's label, "Yes."; the export has the option's value instead, a slug
-    * of the label as it once was. Any other answer is from someone joining as a friend.
+  /** The answer is the option's label, "Yes.", or its value, a slug of the label as it once was.
+    * Any other answer, or none, as the export has when the option is left unselected, is from
+    * someone joining as a friend.
     */
-  def playing(answer: String): Option[Boolean] =
+  def playing(answer: String): Boolean =
     val a = answer.trim.toLowerCase
-    Option.when(a.nonEmpty)(a.stripSuffix(".") == "yes" || a.startsWith("if-i-sign-up-i-will-play"))
+    a.stripSuffix(".") == "yes" || a.startsWith("if-i-sign-up-i-will-play")
 
   /** The digits of what they typed, if there were any. */
   def stravaId(typed: String): Option[Long] = typed.filter(_.isDigit).toLongOption.filter(_ > 0)
