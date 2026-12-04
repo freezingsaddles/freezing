@@ -7,14 +7,14 @@ class SubmissionTest extends munit.FunSuite:
     assertEquals(Submission.stravaId("my name"), None)
     assertEquals(Submission.stravaId("0"), None)
 
-  test("yes, in either spelling, is playing; anything else is a friend; blank says nothing"):
-    assertEquals(Submission.playing("Yes."), Some(true))
+  test("yes, in either spelling, is playing; anything else, even blank, is a friend"):
+    assertEquals(Submission.playing("Yes."), true)
     assertEquals(
       Submission.playing(
         "if-i-sign-up-i-will-play-not-even-snowmageddon-could-keep-me-from-playing"
       ),
-      Some(true),
+      true,
     )
-    assertEquals(Submission.playing("Just watching"), Some(false))
-    assertEquals(Submission.playing("  "), None)
+    assertEquals(Submission.playing("Just watching"), false)
+    assertEquals(Submission.playing("  "), false)
 end SubmissionTest
