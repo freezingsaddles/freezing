@@ -114,7 +114,7 @@
     {% if show_rides %}
         <script>
   $(function() {
-    $('#map-link').one('click', () => {
+    $('#map-link').one('shown.bs.tab', () => {
       create_ride_map('map', '/api/all/trackmap.json?board={{ leaderboard | urlencode }}', null, true);
     });
   });
