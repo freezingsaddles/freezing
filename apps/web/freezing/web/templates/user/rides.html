@@ -705,13 +705,13 @@
     $(".bootstrap-table").removeClass("bootstrap-table");
     $(".fixed-table-container").removeClass("fixed-table-container");
 
-    $("#map-link").one("click", () => {
+    $("#map-link").one("shown.bs.tab", () => {
       create_ride_map("map", "/api/my/trackmap.json", "#00a4e4", true);
     });
-    $("#daily-link").one("click", () => {
+    $("#daily-link").one("shown.bs.tab", () => {
       drawDailyPointsChart();
     });
-    $("#weekly-link").one("click", () => {
+    $("#weekly-link").one("shown.bs.tab", () => {
       drawWeeklyPointsChart();
     });
   });
