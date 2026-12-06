@@ -25,6 +25,8 @@ prizes:
     category: active
   - url: /pointless/hashtag/biathlon
     category: hidden
+  - url: /pointless/hashtag/canipetthatdog
+    category: active
   - url: /pointless/hashtag/calvinball
     category: unsponsored
   - url: /pointless/hashtag/cabi

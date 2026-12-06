@@ -121,6 +121,18 @@ tags:
       Tag your rides on Capital Bikeshare (CaBi) with <code>#cabi</code> (eBike or red bike!) and whoever does the most miles will get a prize. The prize is likely to either be a CaBi embroidery or whatever I have in my bag at the final happy hour (up to and including trivial cash amounts or random stickers). Get riding!
     rank_by: miles
 
+  - tag: canipetthatdog
+    name: Can I Pet That Dog?
+    description: |
+      Spot a dog on your ride, pet that dog, get a photo of said dog, and tag the
+      <em>photo</em> (not the ride) with <code>#canipetthatdog</code> in its description on
+      Strava. Profit. One point per day.
+    discord: 1579241715213009007
+    freezebot: true
+    sponsors: [42704775]
+    rank_by: days
+    default_view: photos
+
   - tag: calvinball
     name: Calvinball
     description: |
