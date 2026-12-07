@@ -131,7 +131,6 @@ tags:
     freezebot: true
     sponsors: [42704775]
     rank_by: days
-    default_view: photos
 
   - tag: calvinball
     name: Calvinball
