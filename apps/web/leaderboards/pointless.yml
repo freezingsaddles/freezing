@@ -79,9 +79,9 @@ prizes:
   - url: /pointless/generic/doompatrol
     category: hidden
   - name: Kidathon
-    category: kids
+    category: hidden
   - url: /pointless/generic/kidmiles
-    category: kids
+    category: active
   - url: /pointless/hashtag/lakefinder
     category: hidden
   - name: Least Daily Variance
@@ -130,13 +130,13 @@ prizes:
     url: /pointless/points_per_mile
     category: unsponsored
   - url: /pointless/generic/pointlesskids
-    category: kids
+    category: active
   - url: /pointless/hashtag/po
     category: hidden
   - url: /pointless/hashtag/publicartfinder
     category: active
   - url: /pointless/hashtag/withkid
-    category: kids
+    category: hidden
   - url: /pointless/generic/rosshillloop
     category: unsponsored
   - url: /pointless/hashtag/bikeshare
