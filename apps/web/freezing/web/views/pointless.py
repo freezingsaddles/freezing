@@ -35,13 +35,22 @@ blueprint = Blueprint("pointless", __name__)
 def active():
     from freezing.web import _load_pointless
 
-    prizes = _load_pointless().get("active")
+    pointless = _load_pointless()
+    # Kids prizes are live too; they keep their own section of the menu.
+    sections = [
+        (category, pointless.get(category.id))
+        for category in pointless.categories
+        if category.id in ("active", "kids")
+    ]
     sponsors = {
         athlete_id: _load_sponsor(athlete_id)
+        for _, prizes in sections
         for prize in prizes
         for athlete_id in prize.sponsors or []
     }
-    return render_template("pointless/active.html", prizes=prizes, sponsors=sponsors)
+    return render_template(
+        "pointless/active.html", sections=sections, sponsors=sponsors
+    )
 
 
 @blueprint.route("/generic/<leaderboard>")

@@ -102,8 +102,9 @@ Keep the sponsor's rules and voice, but:
 
 Add `- url: <board url>` with `category: active` to `apps/web/leaderboards/pointless.yml`,
 which drives the header menu. Categories: `active`, `kids`, `unsponsored`, `hidden`.
-Only `active` prizes appear on the Active prizes page, with their description and sponsors, so
-"activate" a prize means `category: active`, even for a kids prize. `kids` is only a menu section.
+The Active prizes page lists `active` prizes, then `kids` prizes under their own heading, with
+descriptions and sponsors. So a live kids prize stays `category: kids`; `hidden` is the only way off
+that page.
 
 - **Reactivating**: the entry usually exists as `hidden`, often with sponsors and discord
   commented out (`# discord: ...`) by the season retirement. Restore them and update the text.

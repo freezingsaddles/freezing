@@ -81,7 +81,7 @@ prizes:
   - name: Kidathon
     category: hidden
   - url: /pointless/generic/kidmiles
-    category: active
+    category: kids
   - url: /pointless/hashtag/lakefinder
     category: hidden
   - name: Least Daily Variance
@@ -130,7 +130,7 @@ prizes:
     url: /pointless/points_per_mile
     category: unsponsored
   - url: /pointless/generic/pointlesskids
-    category: active
+    category: kids
   - url: /pointless/hashtag/po
     category: hidden
   - url: /pointless/hashtag/publicartfinder
