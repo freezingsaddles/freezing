@@ -232,12 +232,17 @@ def index():
         config.REGISTRATION_DATE is not None
         and config.REGISTRATION_DATE <= now_tz < config.START_DATE
     )
+    registered = bool(athlete and athlete.registered)
 
     return render_template(
         "index.html",
         show_registration=registration_open,
-        registered=bool(athlete and athlete.registered),
+        registered=registered,
         registered_as=_registered_as(athlete),
+        out_of_main_club=registration_open
+        and registered
+        and not _in_main_club(athlete),
+        main_club_url=f"https://www.strava.com/clubs/{config.MAIN_TEAM}",
         year=config.START_DATE.year,
         spring_is_over=post_summer_solstice,
         winter_is_coming=post_autumnal_equinox,
@@ -351,6 +356,21 @@ def _registered_as(athlete: Athlete | None) -> str | None:
     if athlete.registration and athlete.registration.team_captain:
         return "potential captain"
     return "competitor"
+
+
+def _in_main_club(athlete: Athlete) -> bool:
+    """
+    Say whether the athlete is in the club everyone joins.
+
+    Asks Strava before saying not, as the rider may have just joined.
+    """
+    if not _has_main_club(athlete) and athlete.refresh_token is not None:
+        _refresh_team(athlete)
+    return _has_main_club(athlete)
+
+
+def _has_main_club(athlete: Athlete) -> bool:
+    return any(club.id == config.MAIN_TEAM for club in athlete.clubs)
 
 
 # Get rider stats

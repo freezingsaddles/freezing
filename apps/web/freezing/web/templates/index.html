@@ -203,7 +203,19 @@
             {% if show_registration %}
                 <div id="sect-reg" class="card bg-light p-3 px-lg-4 text-center">
                     <h4>{{ end_date.year }} Registration is Now Open!</h4>
-                    {% if registered %}
+                    {% if registered and out_of_main_club %}
+                        <div class="alert alert-warning mt-3 mb-2">
+                            <div class="fw-bold">Uh oh! You are registered, but not in the Freezing Saddles Strava club.</div>
+                            <div class="mt-2">
+                                You must be in the club to take part. Open
+                                <a href="{{ main_club_url }}"
+                                   class="hover-underline"
+                                   target="_blank"
+                                   rel="noreferrer">the club on Strava</a>
+                                and choose <strong>Join Club</strong>, then come back here.
+                            </div>
+                        </div>
+                    {% elif registered %}
                         <div class="alert alert-info mt-3 mb-2">
                             <div class="fw-bold">Congratulations! You are registered for this year's competition.</div>
                             <div class="mt-2">
@@ -572,5 +584,15 @@
                 crossorigin="anonymous"
                 referrerpolicy="no-referrer"></script>
         <script src="/js/snow.js"></script>
+    {% endif %}
+    {% if show_registration and out_of_main_club %}
+        <script>
+            // Joining happens in a Strava tab, so re-check the club on the way back.
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible") {
+                    window.location.reload();
+                }
+            });
+        </script>
     {% endif %}
 {% endblock %}
