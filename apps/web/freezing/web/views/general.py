@@ -232,15 +232,15 @@ def index():
         config.REGISTRATION_DATE is not None
         and config.REGISTRATION_DATE <= now_tz < config.START_DATE
     )
-    registered = bool(athlete and athlete.registered)
+    athlete_registered = bool(athlete and athlete.registered)
 
     return render_template(
         "index.html",
         show_registration=registration_open,
-        registered=registered,
+        registered=athlete_registered,
         registered_as=_registered_as(athlete),
         out_of_main_club=registration_open
-        and registered
+        and athlete_registered
         and not _in_main_club(athlete),
         main_club_url=f"https://www.strava.com/clubs/{config.MAIN_TEAM}",
         year=config.START_DATE.year,
