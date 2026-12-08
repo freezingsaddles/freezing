@@ -73,10 +73,16 @@ A generic board is a SQL query plus field definitions. Model on `doompatrol.yml`
   ride (see `nightrider.yml`).
 - The `rides` table only holds this season (the database is wiped yearly), so a query needs a
   date filter only when the prize starts mid-season.
+- A tag a generic board counts belongs in `custom_tag_pages` in
+  `apps/web/freezing/web/views/general.py`, or the homepage tag cloud links it to
+  `/pointless/hashtag/<tag>`. Keys are prefixes. If riders add a suffix to the tag
+  (`#withkidpepper8cheez`), also add the stem to the `desuffix` regex in `_trending_tags`, so
+  the cloud counts the variants as one tag.
 
 ### Common fields
 
-- `sponsors: [<athlete id>]` shows the sponsor, marks them "(ineligible)" on the board, and
+- `sponsors: [<athlete id>]` shows the sponsor, marks them "(ineligible)" on the board (a
+  generic board only when its rows carry `athlete_id`; `pointlesskids` ranks kids, so it can't), and
   lets them (and the CABAL) write the prize's Rules tab on the site. Point the sponsor there for
   fine print instead of putting every rule in the description.
 - `discord: <channel>` links the prize's channel.
@@ -96,14 +102,22 @@ Keep the sponsor's rules and voice, but:
 
 Add `- url: <board url>` with `category: active` to `apps/web/leaderboards/pointless.yml`,
 which drives the header menu. Categories: `active`, `kids`, `unsponsored`, `hidden`.
+Only `active` prizes appear on the Active prizes page, with their description and sponsors, so
+"activate" a prize means `category: active`, even for a kids prize. `kids` is only a menu section.
 
 - **Reactivating**: the entry usually exists as `hidden`, often with sponsors and discord
   commented out (`# discord: ...`) by the season retirement. Restore them and update the text.
 - **Retiring** (end of season): set `category: hidden`, remove `sponsors`, comment out `discord`.
+- **Hiding** mid-season (say, a board that overlaps another): set `category: hidden` and nothing
+  else. The board keeps working at its URL.
 
 ## 5. Test
 
 - Parse: `python3 -c "import yaml; yaml.safe_load(open('apps/web/leaderboards/<file>'))"`.
+- To check config without a database (menu placement, `load_board`, `tag_page`), importing
+  `freezing.web` needs only the environment: the variables in the test-client command below plus
+  `MAIN_TEAM`, `TEAMS`, `START_DATE`, `END_DATE` and `SQLALCHEMY_URL`, any values. Then call
+  `_load_pointless().get("<category>")` inside `app.app_context()`.
 - For a generic board, run the query against the CI fixture and check who qualifies and that
   edge cases fall the right way:
   ```
