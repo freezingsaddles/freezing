@@ -148,6 +148,15 @@ def test_main_team_fallback_is_a_club_too(session):
     assert [t.id for t in model.clubs] == [MAIN]
 
 
+def test_main_club_is_recorded_beside_a_real_team(session):
+    model = Athlete()
+    team = register_athlete_team(
+        athlete(club(RED), club(MAIN)), model, main_team=MAIN, **TEAMS
+    )
+    assert team.id == RED
+    assert sorted(t.id for t in model.clubs) == [MAIN, RED]
+
+
 def test_clubs_are_recorded_when_no_team_can_be_chosen(session):
     model = Athlete()
     with pytest.raises(MultipleTeamsError):
@@ -207,9 +216,7 @@ def test_looks_blank_allows_a_few_followers(followers, friends, blank):
 
 
 def test_joining_shortens_the_display_name(session):
-    session.query.return_value.filter.return_value.filter.return_value.filter.return_value.count.return_value = (
-        0
-    )
+    session.query.return_value.filter.return_value.filter.return_value.filter.return_value.count.return_value = 0
     model = Athlete(id=5, name="Ann Rider", display_name="Ann Rider")
     register_athlete_team(athlete(club(RED)), model, **TEAMS)
     assert model.display_name == "Ann R"
