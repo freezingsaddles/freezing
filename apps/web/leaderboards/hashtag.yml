@@ -48,12 +48,8 @@ tags:
   - tag: bikepacking
     name: Bikepacking
     description: |
-      <ul>
-      <li>Ride any bike that qualifies for Freezing Saddles</li>
-      <li>Carry your stuff on your bike or person (bags, baskets, backpacks, or get creative)</li>
-      <li>Sleep outdoors or in unheated rustic lodging</li>
-      <li>Use <code>#bikepacking</code> tag on Strava for the ride to your destination</li>
-      </ul>
+      Ride any bike that qualifies for Freezing Saddles. Carry your stuff on your bike or person (bags, baskets, backpacks, or get creative).
+      Sleep outdoors or in unheated rustic lodging. Use <code>#bikepacking</code> tag on Strava for the ride to your destination.
     discord: 1576738326453555441
     sponsors: [33937007]
     rank_by: days
