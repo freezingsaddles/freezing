@@ -1,7 +1,9 @@
 ---
 title: Kidical Rides & Miles
 description: |
-  For the Saddlero who carries or tows kids the farthest.
+  For the Saddlero who carries or tows kids the farthest. Tag rides with <code>#kidical</code>.
+discord: 1579696264768135268
+sponsors: [1272438]
 fields:
   - name: athlete_id
     visible: false
