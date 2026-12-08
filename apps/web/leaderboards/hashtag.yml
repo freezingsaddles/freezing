@@ -107,9 +107,7 @@ tags:
     name: The Bridge Prize
     description: |
       Ride over a bridge, take a photo of the bridge, and tag the <em>photo</em> with <code>#bridge</code> on Strava.
-      Most bridges wins. Small pedestrian bridges count. No limit on bridges per ride, but you can't use the same bridge more than once during Freezing Saddles.
-      Honor system: the sponsor is too lazy to confirm no repeats.
-      Prize TBD. Something bridgey.
+      Most bridges wins.
     rank_by: photos
     discord: 1573358721793531905
     freezebot: true
@@ -131,7 +129,6 @@ tags:
     freezebot: true
     sponsors: [42704775]
     rank_by: days
-    default_view: photos
 
   - tag: calvinball
     name: Calvinball
@@ -429,6 +426,11 @@ tags:
     name: Riding with Kids
     description: |
       For the Saddlero who rides the most miles accompanying kids who are riding under their own power.
+      Tag rides <code>#withkid<em>[kid codename]</em></code> as for
+      <a href="/pointless/generic/pointlesskids">Pointless Kids</a>, which ranks the kids; this ranks the adults.
+    discord: 1579696264768135268
+    sponsors: [1272438]
+    rank_by: miles
 
   - tag: Yum
     name: Yum

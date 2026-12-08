@@ -2,7 +2,7 @@
 name: Michigander Snow Day Rides
 title: Michigander - You call THAT a snow day?! - Prize
 description: |
-  <p>Riders who have ridden on the most official OPM snow days, or if no snow days are declared, on Michigan Day (Monday, January 18th). Ties to be broken by total mileage.</p>
+  <p>Riders who have ridden on the most official OPM snow days, or if no snow days are declared, on Michigan Day (Jan 18) and Michigan Statehood Day (Jan 26). Ties to be broken by total mileage.</p>
   <p>Snow days are the days <a href="https://www.opm.gov/status/" target="_blank" rel="noreferrer">OPM</a> closes federal offices in the Washington, DC area.</p>
 discord: 1577477314185531523
 sponsors: [281386]
@@ -19,22 +19,16 @@ fields:
     label: Distance
     type: number
 query: |
-  with tzrides as (
-    select
-      R.athlete_id,
-      R.competition_date as start_date,
-      R.distance
-    from rides R
-  )
   select
     A.id as athlete_id,
     A.display_name as athlete_name,
-    count(distinct(start_date)) as days,
+    count(distinct(R.competition_date)) as days,
     sum(R.distance) as distance
   from athletes A
-    join tzrides R on R.athlete_id=A.id
-  where R.start_date in (select day from opm_closures)
-     or (not exists (select 1 from opm_closures)
-         and R.start_date = makedate(year(R.start_date), 18))
+    join rides R on R.athlete_id=A.id
+  where R.competition_date in (select day from opm_closures)
+    or (not exists (select 1 from opm_closures)
+      and (R.competition_date = makedate(year(R.start_date), 18)
+        or R.competition_date = makedate(year(R.start_date), 26)))
   group by athlete_id, athlete_name
   order by days desc, distance desc;
