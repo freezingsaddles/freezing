@@ -426,6 +426,11 @@ tags:
     name: Riding with Kids
     description: |
       For the Saddlero who rides the most miles accompanying kids who are riding under their own power.
+      Tag rides <code>#withkid<em>[kid codename]</em></code> as for
+      <a href="/pointless/generic/pointlesskids">Pointless Kids</a>, which ranks the kids; this ranks the adults.
+    discord: 1579696264768135268
+    sponsors: [1272438]
+    rank_by: miles
 
   - tag: Yum
     name: Yum
