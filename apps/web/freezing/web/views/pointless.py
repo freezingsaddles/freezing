@@ -21,6 +21,7 @@ from freezing.web.utils.genericboard import (
     format_rows,
     load_board,
     load_board_and_data,
+    load_your_data,
     ranks,
 )
 from freezing.web.utils.hashboard import load_hashtag
@@ -65,8 +66,15 @@ def generic(leaderboard):
             if board.sponsors
             else None
         )
+        athlete_id = session.get("athlete_id")
         return render_template(
             "pointless/generic.html",
+            yours=board.yours,
+            your_data=(
+                load_your_data(board, athlete_id)
+                if board.yours and athlete_id
+                else None
+            ),
             fields=board.fields,
             title=board.title,
             description=board.description,

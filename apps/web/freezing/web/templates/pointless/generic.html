@@ -67,6 +67,15 @@
                        data-bs-toggle="tab">Ride Map</a>
                 </li>
             {% endif %}
+            {% if yours %}
+                <li role="presentation" class="nav-item">
+                    <a href="#yours"
+                       class="nav-link"
+                       aria-controls="yours"
+                       role="tab"
+                       data-bs-toggle="tab">{{ yours.title }}</a>
+                </li>
+            {% endif %}
             {{ rules.tab() }}
         </ul>
         <div class="tab-content">
@@ -100,6 +109,43 @@
             </div>
             {% if show_rides %}
                 <div role="tabpanel" class="tab-pane c3-wide my-3 my-lg-4" id="map">
+                </div>
+            {% endif %}
+            {% if yours %}
+                <div role="tabpanel"
+                     class="tab-pane py-2 leaderboard-overflow"
+                     id="yours">
+                    {% if yours.description %}<p class="mt-2">{{ yours.description | safe }}</p>{% endif %}
+                    {% if your_data is none %}
+                        <p class="mt-2">
+                            <a href="/login">Log in</a> to see yours.
+                        </p>
+                    {% elif not your_data %}
+                        <p class="mt-2">Nothing of yours counts yet.</p>
+                    {% else %}
+                        <table class="table table-condensed">
+                            <thead>
+                                <tr>
+                                    {% for field in yours.fields %}
+                                        {% if field.visible %}
+                                            <th class="{{ field.type }}">{{ field.label or field.name }}</th>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in your_data %}
+                                    <tr>
+                                        {% for field in yours.fields %}
+                                            {% if field.visible %}
+                                                <td class="{{ field.type }}">{{ row[field.name] | safe }}</td>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% endif %}
                 </div>
             {% endif %}
             {% if rules_kind %}
