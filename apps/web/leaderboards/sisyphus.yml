@@ -33,7 +33,7 @@ fields:
     rank_by: true
   - name: ride_ids
     visible: false
-query: |
+common: |
   with hills as (
     -- Efforts on short, steady climbs, where in the ride they fall.
     select
@@ -88,6 +88,7 @@ query: |
     group by ride_id, segment_id
     having times > 1
   )
+query: |
   select
     A.id as athlete_id,
     A.display_name as athlete_name,
@@ -100,3 +101,44 @@ query: |
     join lbd_athletes A on A.id = R.athlete_id
   group by A.id, A.display_name
   order by points desc, athlete_name asc
+yours:
+  title: Your Repeats
+  description: Each hill you repeated on a ride, and what it scored.
+  fields:
+    - name: ride_date
+      label: Date
+      type: date
+      format: "%b %-d"
+    - name: ride_name
+      label: Ride
+      format: '<a href="https://www.strava.com/activities/{ride_id}" class="hover-underline" target="_blank" rel="noreferrer">{ride_name}</a>'
+    - name: segment_name
+      label: Hill
+      format: '<a href="https://www.strava.com/segments/{segment_id}" class="hover-underline" target="_blank" rel="noreferrer">{segment_name}</a>'
+    - name: climbs
+      label: Repeats
+      type: number
+      format: "{0:.0f}"
+    - name: climbed
+      label: Climbed (ft)
+      type: number
+      format: "{0:,.0f}"
+    - name: points
+      label: Points
+      type: number
+      format: "{0:,.0f}"
+  query: |
+    select
+      timestamp(R.competition_date) as ride_date,
+      R.id as ride_id,
+      R.name as ride_name,
+      S.id as segment_id,
+      S.name as segment_name,
+      P.times as climbs,
+      P.rise * P.times as climbed,
+      P.rise * pow(P.grade, 0.5) * pow(P.times, 1.3) as points
+    from repeats P
+      join rides R on R.id = P.ride_id
+      join segments S on S.id = P.segment_id
+    where R.athlete_id = :athlete_id
+    order by R.start_date desc, points desc

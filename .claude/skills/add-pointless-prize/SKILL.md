@@ -66,6 +66,10 @@ A generic board is a SQL query plus field definitions. Model on `doompatrol.yml`
 
 - The query must return `athlete_id` and `athlete_name`. Mark the ranking field `rank_by: true`;
   a `ride_ids` column of `group_concat(hex(R.id))` (hidden) gives the page its rides map.
+- To show riders how their own rides scored, add a `yours` block (`title`, `description`,
+  `fields`, `query`) whose query selects by `:athlete_id`; it becomes a tab, as in
+  `sisyphus.yml`. SQL both queries need goes in `common`, put ahead of each.
+- Text values are HTML-escaped, including those a field's `format` puts in its markup.
 - `rides.distance` is miles. `rides.local_start_date` is the rider's wall clock where the ride
   started; `start_date` is UTC; `competition_date` is the day it counts towards.
 - `ride_weather` has `sunrise`/`sunset`, local to the ride. Weather arrives some time after the
