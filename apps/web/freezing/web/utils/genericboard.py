@@ -2,10 +2,10 @@ import decimal
 import logging
 import os
 from datetime import datetime
+from html import escape
 from typing import Any
 
 import yaml
-from markupsafe import escape
 from marshmallow import ValidationError, fields
 from sqlalchemy import text
 
@@ -171,12 +171,14 @@ def format_rows(rows, board) -> list[dict[str, Any]]:
             if athlete_id in banned
             else '<a href="/people/{id}" class="hover-underline">{name}</a>'
         )
-        return template.format(id=athlete_id, name=escape(row._mapping["athlete_name"]))
+        return template.format(
+            id=athlete_id, name=escape(str(row._mapping["athlete_name"]))
+        )
 
     def format_team(row):
         template = '<a href="/teams/{id}" class="hover-underline">{name}</a>'
         return template.format(
-            id=row._mapping["team_id"], name=escape(row._mapping["team_name"])
+            id=row._mapping["team_id"], name=escape(str(row._mapping["team_name"]))
         )
 
     def format_field(f: GenericBoardField, row) -> str:
