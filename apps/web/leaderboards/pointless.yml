@@ -18,7 +18,7 @@ prizes:
   - url: /pointless/hashtag/bingo
     category: active
   - url: /pointless/hashtag/dqa
-    category: active
+    category: hidden
   - url: /pointless/hashtag/bridge
     category: active
   - url: /pointless/hashtag/bikepacking
