@@ -69,8 +69,8 @@
 {% block foot %}
     <script>
 $(document).ready(function() {
-	$("#private-scope").click(() => $("#connect-strava").attr('href', "{{ private_authorize_url }}"));
-	$("#public-scope").click(() => $("#connect-strava").attr('href', "{{ public_authorize_url }}"));
+	$("#private-scope").click(() => $("#connect-strava").attr('href', {{ private_authorize_url|tojson }}));
+	$("#public-scope").click(() => $("#connect-strava").attr('href', {{ public_authorize_url|tojson }}));
 });
     </script>
 {% endblock %}

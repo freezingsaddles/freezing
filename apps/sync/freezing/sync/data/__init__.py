@@ -33,18 +33,36 @@ def forget_athlete(athlete: Athlete, logger: logging.Logger) -> None:
     meta.scoped_session().commit()
 
 
+def _errors(fault: Fault, status_code: int) -> list[dict]:
+    """Return the errors Strava listed in a response with this status."""
+    response = getattr(fault, "response", None)
+    if response is None or response.status_code != status_code:
+        return []
+    try:
+        return response.json().get("errors", [])
+    except ValueError:
+        return []
+
+
 def _refresh_token_rejected(fault: Fault) -> bool:
     """Say whether Strava refused the refresh token itself, not just the call."""
-    response = getattr(fault, "response", None)
-    if response is None or response.status_code != 400:
-        return False
-    try:
-        errors = response.json().get("errors", [])
-    except ValueError:
-        return False
     return any(
         error.get("field") == "refresh_token" and error.get("code") == "invalid"
-        for error in errors
+        for error in _errors(fault, 400)
+    )
+
+
+def lacks_activity_permission(fault: Fault) -> bool:
+    """
+    Say whether the athlete connected without letting us read their activities.
+
+    Their token is good for everything else, so it is kept: reconnecting with
+    the permission is all they need to do.
+    """
+    return any(
+        error.get("field") == "activity:read_permission"
+        and error.get("code") == "missing"
+        for error in _errors(fault, 401)
     )
 
 

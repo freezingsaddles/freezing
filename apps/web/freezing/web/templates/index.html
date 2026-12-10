@@ -193,7 +193,7 @@
                 <div>
                     Just click the giant <strong>Register Now</strong> button, right there, and follow the <strong>5</strong>
                     simple steps. When it says you're registered, you're registered. If you do something else, you're not
-                    registered.
+                    registered. Friends register the same way, just choose friend at the end.
                 </div>
             </div>
         </div>
@@ -203,7 +203,19 @@
             {% if show_registration %}
                 <div id="sect-reg" class="card bg-light p-3 px-lg-4 text-center">
                     <h4>{{ end_date.year }} Registration is Now Open!</h4>
-                    {% if registered %}
+                    {% if registered and out_of_main_club %}
+                        <div class="alert alert-warning mt-3 mb-2">
+                            <div class="fw-bold">Uh oh! You are registered, but not in the Freezing Saddles Strava club.</div>
+                            <div class="mt-2">
+                                You must be in the club to take part. Open
+                                <a href="{{ main_club_url }}"
+                                   class="hover-underline"
+                                   target="_blank"
+                                   rel="noreferrer">the club on Strava</a>
+                                and choose <strong>Join Club</strong>, then come back here.
+                            </div>
+                        </div>
+                    {% elif registered %}
                         <div class="alert alert-info mt-3 mb-2">
                             <div class="fw-bold">Congratulations! You are registered for this year's competition.</div>
                             <div class="mt-2">
@@ -256,6 +268,14 @@
                 <div class="py-2 alert alert-warning mb-0 text-center">
                     <strong>Your Strava authorization has expired and we can't read your rides!</strong>
                     Please log out and then log back in again to reauthorize Strava.
+                </div>
+            {% endif %}
+            {% if no_activity_access and not bafs_is_over %}
+                <div class="py-2 alert alert-warning mb-0 text-center">
+                    <strong>We can't see any of your rides!</strong>
+                    When you connected Strava you turned off <em>View data about your activities</em>.
+                    Please <a href="/register?step=login&amp;profile=activity">connect Strava again</a>
+                    and leave that box ticked.
                 </div>
             {% endif %}
             {% if not bafs_is_live %}
@@ -572,5 +592,15 @@
                 crossorigin="anonymous"
                 referrerpolicy="no-referrer"></script>
         <script src="/js/snow.js"></script>
+    {% endif %}
+    {% if show_registration and out_of_main_club %}
+        <script>
+            // Joining happens in a Strava tab, so re-check the club on the way back.
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible") {
+                    window.location.reload();
+                }
+            });
+        </script>
     {% endif %}
 {% endblock %}

@@ -84,6 +84,8 @@ class Athlete(StravaEntity):
     registered = Column(Boolean, nullable=True)
     # Whether they registered as a Friend of BAFS; null if not recorded.
     friend = Column(Boolean, nullable=True)
+    # Whether they let us read their activities; null until we know.
+    activity_access = Column(Boolean, nullable=True)
     discord_user_id = Column(BigInteger, nullable=True, unique=True)
     discord_username = Column(String(255), nullable=True)
 
@@ -312,6 +314,22 @@ class RideEffort(Base):
         return "<{} id={} segment_name={!r}>".format(
             self.__class__.__name__, self.id, self.segment_name
         )
+
+
+class OpmClosure(Base):
+    """A day OPM closed federal offices in the Washington, DC area this season."""
+
+    __tablename__ = "opm_closures"
+    __table_args__ = {
+        "mysql_engine": "InnoDB",
+        "mysql_charset": "utf8mb4",
+    }
+    day = Column(Date, primary_key=True)
+    opm_id = Column(BigInteger, nullable=False)  # the announcement's Id
+    status = Column(String(255), nullable=False)
+
+    def __repr__(self):
+        return f"<{self.__class__.__name__} day={self.day}>"
 
 
 class Segment(Base):

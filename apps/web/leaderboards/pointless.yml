@@ -17,19 +17,25 @@ prizes:
     category: active
   - url: /pointless/hashtag/bingo
     category: active
-  - url: /pointless/hashtag/dqa
-    category: hidden
-  - url: /pointless/hashtag/bridge
+  - url: /pointless/hashtag/book
     category: active
-  - url: /pointless/hashtag/bikepacking
+  - url: /pointless/generic/bridge
+    category: active
+  - url: /pointless/hashtag/bridge
     category: hidden
+  - url: /pointless/hashtag/bikepacking
+    category: active
   - url: /pointless/hashtag/biathlon
     category: hidden
+  - url: /pointless/hashtag/canipetthatdog
+    category: active
   - url: /pointless/hashtag/calvinball
     category: unsponsored
   - url: /pointless/hashtag/cabi
     category: hidden
   - url: /pointless/hashtag/civilwarforts
+    category: hidden
+  - url: /pointless/hashtag/dqa
     category: hidden
   - url: /pointless/generic/billygoat-indiv
     category: unsponsored
@@ -77,7 +83,7 @@ prizes:
   - url: /pointless/generic/doompatrol
     category: hidden
   - name: Kidathon
-    category: kids
+    category: hidden
   - url: /pointless/generic/kidmiles
     category: kids
   - url: /pointless/hashtag/lakefinder
@@ -91,6 +97,8 @@ prizes:
     category: hidden
   - url: /pointless/hashtag/lolfunny
     category: active
+  - url: /pointless/hashtag/livemas
+    category: active
   - url: /pointless/hashtag/londonbridge
     category: unsponsored
   - name: Loopy for Arlington
@@ -101,7 +109,7 @@ prizes:
   - url: /pointless/generic/nightrider
     category: active
   - url: /pointless/generic/opmdays
-    category: unsponsored
+    category: active
   - url: /pointless/hashtag/monuments
     category: hidden
   - url: /pointless/hashtag/moremtb
@@ -140,7 +148,7 @@ prizes:
   - url: /pointless/generic/avgdist
     category: unsponsored
   - url: /pointless/hashtag/singlespeed
-    category: hidden
+    category: active
   - url: /pointless/hashtag/socks
     category: hidden
   - url: /pointless/hashtag/stem

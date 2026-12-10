@@ -1,7 +1,7 @@
 ThisBuild / scalaVersion := "3.9.0"
 ThisBuild / organization := "org.freezingsaddles"
 
-lazy val awsSdkVersion = "2.59.11"
+lazy val awsSdkVersion = "2.59.16"
 
 // The url-connection HTTP client serves the SDK clients; the default netty and
 // apache clients would only bloat the Lambda jar and slow its cold start.
@@ -40,7 +40,7 @@ lazy val registration = (project in file("."))
       "com.h2database"    % "h2"                     % "2.3.232" % Test,
     ),
     // Patched versions of vulnerable transitive dependencies of the Scala tools: scaladoc
-    // brings Jackson, the REPL brings jline. None of them reach the jar.
+    // brings Jackson and jsoup, the REPL brings jline. None of them reach the jar.
     dependencyOverrides ++= Seq(
       "com.fasterxml.jackson.core" % "jackson-core"       % "2.23.0",
       "com.fasterxml.jackson.core" % "jackson-databind"   % "2.23.0",
@@ -50,6 +50,7 @@ lazy val registration = (project in file("."))
       "org.jline"                  % "jline-reader"       % "4.7.1",
       "org.jline"                  % "jline-terminal"     % "4.7.1",
       "org.jline"                  % "jline-terminal-jni" % "4.7.1",
+      "org.jsoup"                  % "jsoup"              % "1.24.1",
     ),
     run / fork                       := true,
     assembly / assemblyJarName       := "registration.jar",

@@ -92,7 +92,6 @@
         <script>
   (() => {
     const show = () => bootstrap.Tab.getOrCreateInstance(document.getElementById('rules-tab')).show();
-    if (location.hash === '#rules') show();
     document.querySelectorAll('.rules-link').forEach(a => a.addEventListener('click', e => {
       e.preventDefault();
       show();

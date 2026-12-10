@@ -92,9 +92,56 @@
                     <a class="btn btn-impersonate btn-sm ms-3"
                        href="/authorization?athlete_id={{ data.user.id }}">🕵 Impersonate 👀</a>
                 {% endif %}
+                {% if session.athlete_id == data.user.id %}
+                    <button type="button"
+                            class="btn btn-outline-danger btn-sm ms-auto"
+                            data-bs-toggle="modal"
+                            data-bs-target="#withdrawModal">
+                        Withdraw
+                    </button>
+                {% endif %}
             </div>
         </div>
     </div>
+    {% if session.athlete_id == data.user.id %}
+        <div class="modal fade"
+             id="withdrawModal"
+             tabindex="-1"
+             aria-labelledby="withdrawModalLabel"
+             aria-hidden="true">
+            <div class="modal-dialog">
+                <form class="modal-content" method="post" action="/people/me/withdraw">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5"
+                            id="withdrawModalLabel">Withdraw from Freezing Saddles?</h1>
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>This disconnects Freezing Saddles from your Strava account and removes you from this site:</p>
+                        <ul>
+                            <li>your registration, team and bike tribes</li>
+                            <li>your rides here, and the points they scored for you and your team</li>
+                        </ul>
+                        <p class="mb-0">
+                            Nothing on Strava is touched. If you change your mind, just
+                            <a href="/register">register</a> again and your rides will come back.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-danger">Withdraw</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
     {% if session.athlete_id == data.user.id and not data.user.registered %}
         <div class="alert alert-warning mt-3 mt-lg-4 mb-0">
             You are not yet registered for Freezing Saddles. Please <a href="/register"

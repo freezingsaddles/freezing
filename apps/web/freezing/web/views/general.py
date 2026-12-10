@@ -51,6 +51,7 @@ class AccessDenied(RuntimeError):
 # Some of the generic leaderboards ought to be pure hashtag leaderboards.
 custom_tag_pages = {
     "alaska": "generic/alaska",
+    "bridge": "generic/bridge",
     "civilwarmarker": "civilwarhistory",
     "civilwarstreet": "civilwarhistory",
     "commute": "generic/commute",
@@ -232,12 +233,18 @@ def index():
         config.REGISTRATION_DATE is not None
         and config.REGISTRATION_DATE <= now_tz < config.START_DATE
     )
+    athlete_registered = bool(athlete and athlete.registered)
 
     return render_template(
         "index.html",
         show_registration=registration_open,
-        registered=bool(athlete and athlete.registered),
+        registered=athlete_registered,
         registered_as=_registered_as(athlete),
+        out_of_main_club=registration_open
+        and athlete_registered
+        and not _in_main_club(athlete),
+        main_club_url=f"https://www.strava.com/clubs/{config.MAIN_TEAM}",
+        no_activity_access=athlete_registered and athlete.activity_access is False,
         year=config.START_DATE.year,
         spring_is_over=post_summer_solstice,
         winter_is_coming=post_autumnal_equinox,
@@ -301,7 +308,7 @@ def _trending_tags():
         ride_tags = {}  # Prevent double-tagging
         for hashtag in findall(r"(?<=#)\w+", res._mapping["tagged"]):
             desuffix = fullmatch(
-                r"(?i)(withkid|foodrescue|fsrealsuppleride).*", hashtag
+                r"(?i)(withkid|foodrescue|fsrealsuppleride|bridge).*", hashtag
             )
             hashtag = desuffix[1] if desuffix else hashtag
             if not fullmatch(
@@ -351,6 +358,21 @@ def _registered_as(athlete: Athlete | None) -> str | None:
     if athlete.registration and athlete.registration.team_captain:
         return "potential captain"
     return "competitor"
+
+
+def _in_main_club(athlete: Athlete) -> bool:
+    """
+    Say whether the athlete is in the club everyone joins.
+
+    Asks Strava before saying not, as the rider may have just joined.
+    """
+    if not _has_main_club(athlete) and athlete.refresh_token is not None:
+        _refresh_team(athlete)
+    return _has_main_club(athlete)
+
+
+def _has_main_club(athlete: Athlete) -> bool:
+    return any(club.id == config.MAIN_TEAM for club in athlete.clubs)
 
 
 # Get rider stats
@@ -476,6 +498,11 @@ def login_page(state: str | None = None) -> str:
     )
 
 
+def _competition_team(team: Team | None) -> Team | None:
+    """Return the team unless it is an observer club, which is no way in."""
+    return None if team is None or team.id in config.OBSERVER_TEAMS else team
+
+
 def _refresh_team(athlete: Athlete) -> Team | None:
     """
     Ask Strava for the athlete's clubs rather than wait for its notice of joining.
@@ -519,7 +546,12 @@ def register():
     step = request.args.get("step", "intro")
     # Strava only shows its permissions again when forced to; otherwise a rider
     # reconnecting keeps the ones they chose before.
-    reconnect = request.args.get("profile") in ("missing", "blank", "account")
+    reconnect = request.args.get("profile") in (
+        "missing",
+        "activity",
+        "blank",
+        "account",
+    )
     approval_prompt = "force" if reconnect else "auto"
     c = Client()
     public_url = c.authorization_url(
@@ -545,7 +577,7 @@ def register():
         if athlete_id
         else None
     )
-    team = (
+    team = _competition_team(
         meta.scoped_session()
         .query(Team)
         .join(Athlete)
@@ -562,7 +594,7 @@ def register():
         return redirect(url_for(".register", step="login"))
 
     if step == "club" and "refresh" in request.args and athlete and not team:
-        team = _refresh_team(athlete)
+        team = _competition_team(_refresh_team(athlete))
 
     # Both forms live on the Wordpress site, which redirects back to this step;
     # the friends' form adds friend=true. The Next button for riders already
@@ -624,6 +656,7 @@ def authorization() -> ResponseReturnValue:
     message = None
     state = None
     profile_missing = False
+    activity_missing = False
     blank = False
     log.info(f"Authorization request host: {request.host}")
     if config.ENVIRONMENT == "localdev" and request.host.split(":")[0] in [
@@ -672,7 +705,9 @@ def authorization() -> ResponseReturnValue:
         scope = request.args.get("scope")
         state = request.args.get("state")
         log.info(f"Authorization scope: {scope}, state: {state}")
-        profile_missing = "profile:read_all" not in (scope or "").split(",")
+        granted = set((scope or "").split(","))
+        profile_missing = "profile:read_all" not in granted
+        activity_missing = not granted & {"activity:read", "activity:read_all"}
 
         # Strava sends people here with a code. Anyone arriving without one has
         # opened the address by hand or followed a stale link, and has not
@@ -703,6 +738,7 @@ def authorization() -> ResponseReturnValue:
         )
         blank = _note_blank(strava_athlete)
         athlete = data.register_athlete(strava_athlete, token_dict)
+        athlete.activity_access = not activity_missing
         log.info(f"Received athlete auth [id: {athlete.id}, name: {athlete.name}]")
         try:
             team = data.register_athlete_team(
@@ -731,9 +767,14 @@ def authorization() -> ResponseReturnValue:
         # public, so we can't find their team.
         if profile_missing:
             return redirect(url_for(".register", step="login", profile="missing"))
+        if activity_missing:
+            return redirect(url_for(".register", step="login", profile="activity"))
         if blank:
             return redirect(url_for(".register", step="login", profile="blank"))
         return redirect(url_for(".register", step="club"))
+
+    if activity_missing and athlete is not None and athlete.registered:
+        return redirect(url_for(".register", step="login", profile="activity"))
 
     if state == "me":
         return redirect(url_for("people.people_show_me"))

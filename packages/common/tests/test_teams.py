@@ -148,6 +148,15 @@ def test_main_team_fallback_is_a_club_too(session):
     assert [t.id for t in model.clubs] == [MAIN]
 
 
+def test_main_club_is_recorded_beside_a_real_team(session):
+    model = Athlete()
+    team = register_athlete_team(
+        athlete(club(RED), club(MAIN)), model, main_team=MAIN, **TEAMS
+    )
+    assert team.id == RED
+    assert sorted(t.id for t in model.clubs) == [MAIN, RED]
+
+
 def test_clubs_are_recorded_when_no_team_can_be_chosen(session):
     model = Athlete()
     with pytest.raises(MultipleTeamsError):

@@ -5,8 +5,7 @@ description: |
   Short steep segments count (think <a href="https://www.strava.com/segments/1291946" rel="noreferrer" target="_blank">Mormon Hill</a>,
   not <a href="https://www.strava.com/segments/639830" rel="noreferrer" target="_blank">Massanutten</a>,
   definitely not <a href="https://www.strava.com/segments/1081507" rel="noreferrer" target="_blank">Hains Point</a>).
-  The more repeats in one ride, the more points. Overlapping segments are excluded. The exact scoring system is
-  subject to change in the first half of the competition.
+  The more repeats in one ride, the more points. No repeats, nul points.
   <blockquote class="mt-2 mb-0">
     &ldquo;The struggle itself towards the heights is enough to fill a cyclist's heart.
     One must imagine Sisyphus happy.&rdquo; &mdash; Albert Camus
@@ -20,7 +19,7 @@ fields:
     label: Rider
     type: athlete
   - name: climbs
-    label: Climbs
+    label: Repeats
     type: number
     format: "{0:.0f}"
   - name: climbed
@@ -34,7 +33,7 @@ fields:
     rank_by: true
   - name: ride_ids
     visible: false
-query: |
+common: |
   with hills as (
     -- Efforts on short, steady climbs, where in the ride they fall.
     select
@@ -43,11 +42,13 @@ query: |
       E.start_index,
       E.end_index,
       S.distance,
+      S.average_grade,
       S.elevation_high - S.elevation_low as rise
     from ride_efforts E
       join segments S on S.id = E.segment_id
-    where S.distance between 0.25 and 1
-      and S.average_grade >= 4
+    where S.distance between 0.33 and 1
+      -- Local segments averaging over 10% are bad elevation data.
+      and S.average_grade between 5 and 10
       and S.elevation_high > S.elevation_low
       and E.start_index is not null
       and E.end_index is not null
@@ -76,25 +77,68 @@ query: |
     select
       C.*,
       row_number() over (
-        partition by C.ride_id, C.climb order by C.distance desc, C.segment_id
+        partition by C.ride_id, C.climb order by C.rise desc, C.segment_id
       ) as pick
     from climbs C
   ),
   repeats as (
-    select ride_id, segment_id, max(rise) as rise, count(*) as times
+    select ride_id, segment_id, max(average_grade) as grade, max(rise) as rise, count(*) as times
     from named
     where pick = 1
     group by ride_id, segment_id
+    having times > 1
   )
+query: |
   select
     A.id as athlete_id,
     A.display_name as athlete_name,
     sum(P.times) as climbs,
     sum(P.rise * P.times) as climbed,
-    sum(P.rise * pow(P.times, 1.5)) as points,
+    sum(P.rise * pow(P.grade, 0.5) * pow(P.times, 1.3)) as points,
     group_concat(distinct hex(P.ride_id)) as ride_ids
   from repeats P
     join rides R on R.id = P.ride_id
     join lbd_athletes A on A.id = R.athlete_id
   group by A.id, A.display_name
   order by points desc, athlete_name asc
+yours:
+  title: Your Repeats
+  description: Each hill you repeated on a ride, and what it scored.
+  fields:
+    - name: ride_date
+      label: Date
+      type: date
+      format: "%b %-d"
+    - name: ride_name
+      label: Ride
+      format: '<a href="https://www.strava.com/activities/{ride_id}" class="hover-underline" target="_blank" rel="noreferrer">{ride_name}</a>'
+    - name: segment_name
+      label: Hill
+      format: '<a href="https://www.strava.com/segments/{segment_id}" class="hover-underline" target="_blank" rel="noreferrer">{segment_name}</a>'
+    - name: climbs
+      label: Repeats
+      type: number
+      format: "{0:.0f}"
+    - name: climbed
+      label: Climbed (ft)
+      type: number
+      format: "{0:,.0f}"
+    - name: points
+      label: Points
+      type: number
+      format: "{0:,.0f}"
+  query: |
+    select
+      timestamp(R.competition_date) as ride_date,
+      R.id as ride_id,
+      R.name as ride_name,
+      S.id as segment_id,
+      S.name as segment_name,
+      P.times as climbs,
+      P.rise * P.times as climbed,
+      P.rise * pow(P.grade, 0.5) * pow(P.times, 1.3) as points
+    from repeats P
+      join rides R on R.id = P.ride_id
+      join segments S on S.id = P.segment_id
+    where R.athlete_id = :athlete_id
+    order by R.start_date desc, points desc

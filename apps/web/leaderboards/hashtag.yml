@@ -48,13 +48,10 @@ tags:
   - tag: bikepacking
     name: Bikepacking
     description: |
-      <ul>
-      <li>Ride any bike that qualifies for Freezing Saddles</li>
-      <li>Carry your stuff on your bike or person (bags, baskets, backpacks, or get creative)</li>
-      <li>Sleep outdoors or in unheated rustic lodging</li>
-      <li>Use <code>#bikepacking</code> tag on Strava for the ride to your destination</li>
-      </ul>
-    # discord: 1456035311028277399
+      Ride any bike that qualifies for Freezing Saddles. Carry your stuff on your bike or person (bags, baskets, backpacks, or get creative).
+      Sleep outdoors or in unheated rustic lodging. Use <code>#bikepacking</code> tag on Strava for the ride to your destination.
+    discord: 1576738326453555441
+    sponsors: [33937007]
     rank_by: days
 
   - tag: bikeshare
@@ -78,6 +75,11 @@ tags:
     discord: 1573024035468738782
     sponsors: [3487165]
     default_view: photos
+    rank_by: judged
+    extra_tab: Spreadsheet
+    extra_body: |
+      <iframe class="prize-frame my-3 my-lg-4" src="https://docs.google.com/spreadsheets/d/e/2PACX-1vSa_jXBN4n1be6F-tkX9LVA1tMT6sbUIJ2w_aq1AcNTzUvEHssRxWjQwZOxn3XQSe2NNNJdfy4IB30w/pubhtml?widget=true&amp;headers=false&amp;chrome=false">
+      </iframe>
 
   - tag: bob
     name: Baby on Board
@@ -85,13 +87,24 @@ tags:
       Remember the ubiquitous yellow caution sign “Baby of Board” signs of the 1980s?  Well, this year, snap a photo each time to see a unique design/style of one during a ride, share it on your Strava ride and hashtag your Strava ride title with <code>#BoB</code>.
     rank_by: rides
 
+  - tag: book
+    name: The Book Prize
+    description: |
+      Ride to something bookish, take a picture of it, and tag the <em>photo</em> with
+      <code>#book</code> in its description on Strava. One per day, and each place counts once.
+      What counts will change through the season; see the rules.
+    discord: 1577476475576262666
+    freezebot: true
+    sponsors: [12125159]
+    rank_by: days
+    default_view: photos
+
+  # Scored by generic/bridge; kept here for its photos and for Freezebot.
   - tag: bridge
     name: The Bridge Prize
     description: |
       Ride over a bridge, take a photo of the bridge, and tag the <em>photo</em> with <code>#bridge</code> on Strava.
-      Most bridges wins. Small pedestrian bridges count. No limit on bridges per ride, but you can't use the same bridge more than once during Freezing Saddles.
-      Honor system: the sponsor is too lazy to confirm no repeats.
-      Prize TBD. Something bridgey.
+      Most bridges wins.
     rank_by: photos
     discord: 1573358721793531905
     freezebot: true
@@ -102,6 +115,17 @@ tags:
     description: |
       Tag your rides on Capital Bikeshare (CaBi) with <code>#cabi</code> (eBike or red bike!) and whoever does the most miles will get a prize. The prize is likely to either be a CaBi embroidery or whatever I have in my bag at the final happy hour (up to and including trivial cash amounts or random stickers). Get riding!
     rank_by: miles
+
+  - tag: canipetthatdog
+    name: Can I Pet That Dog?
+    description: |
+      Spot a dog on your ride, pet that dog, get a photo of said dog, and tag the
+      <em>photo</em> (not the ride) with <code>#canipetthatdog</code> in its description on
+      Strava. Profit. One point per day.
+    discord: 1579241715213009007
+    freezebot: true
+    sponsors: [42704775]
+    rank_by: days
 
   - tag: calvinball
     name: Calvinball
@@ -256,6 +280,18 @@ tags:
       Number of rides where you fell 😨🚲😱 (tagged with <code>#londonbridge</code>).
     rank_by: rides
 
+  - tag: livemas
+    name: Live Más
+    description: |
+      Ride at least a mile to a Taco Bell, order something, and tag a <em>photo</em> of it
+      with <code>#livemas</code> in the photo's description on Strava. One Taco Bell per ride,
+      and each Taco Bell counts once. Most Taco Bells visited wins.
+    discord: 1576766778611081276
+    freezebot: true
+    sponsors: [6946834]
+    rank_by: rides
+    min_miles: 1
+
   - tag: moremtb
     name: More Mountain Biking
     description: |
@@ -266,7 +302,7 @@ tags:
       If you ride a trail that isn't in the MORE inventory, those won't count so please don't tag them.
     extra_tab: MORE Map
     extra_body: |
-      <iframe class="c3-wide my-3 my-lg-4" src="https://www.arcgis.com/apps/Embed/index.html?webmap=28848aa8c63f4780843f5a3ea358debd&extent=-78.5714,38.1209,-75.0255,39.8226&zoom=true&scale=true&disable_scroll=false&theme=light">
+      <iframe class="prize-frame my-3 my-lg-4" src="https://www.arcgis.com/apps/Embed/index.html?webmap=28848aa8c63f4780843f5a3ea358debd&extent=-78.5714,38.1209,-75.0255,39.8226&zoom=true&scale=true&disable_scroll=false&theme=light">
       </iframe>
     rank_by: days
     # discord: 1462977433585062023
@@ -319,8 +355,10 @@ tags:
   - tag: singlespeed
     name: Singlespeed
     description: |
-      Most singlespeed miles wins. Fixed gear counts, but isn't required. If your bike is cluttered with unnecessary gears, just don't shift the entire ride and it counts. Tag your rides <code>#singlespeed</code>.
-    # discord: 1447780972480303255
+      Most singlespeed miles wins. Ride anything without derailleurs or multiple gears, or if you have them,
+      simply don't change them for the entire ride. Tag your Strava rides <code>#singlespeed</code> to have them counted.
+    discord: 1577156621187154012
+    sponsors: [53689389]
     rank_by: miles
 
   - tag: socks
@@ -402,6 +440,11 @@ tags:
     name: Riding with Kids
     description: |
       For the Saddlero who rides the most miles accompanying kids who are riding under their own power.
+      Tag rides <code>#withkid<em>[kid codename]</em></code> as for
+      <a href="/pointless/generic/pointlesskids">Pointless Kids</a>, which ranks the kids; this ranks the adults.
+    discord: 1579696264768135268
+    sponsors: [1272438]
+    rank_by: miles
 
   - tag: Yum
     name: Yum

@@ -17,7 +17,13 @@ from freezing.model import meta
 from freezing.model.orm import Athlete, Team
 from freezing.web.config import config
 from freezing.web.exc import ObjectNotFound
-from freezing.web.utils.genericboard import format_rows, load_board, load_board_and_data
+from freezing.web.utils.genericboard import (
+    format_rows,
+    load_board,
+    load_board_and_data,
+    load_your_data,
+    ranks,
+)
 from freezing.web.utils.hashboard import load_hashtag
 from freezing.web.utils.paging import requested_page
 from freezing.web.utils.rules import can_edit, rules_context, save_rules
@@ -30,13 +36,22 @@ blueprint = Blueprint("pointless", __name__)
 def active():
     from freezing.web import _load_pointless
 
-    prizes = _load_pointless().get("active")
+    pointless = _load_pointless()
+    # Kids prizes are live too; they keep their own section of the menu.
+    sections = [
+        (category, pointless.get(category.id))
+        for category in pointless.categories
+        if category.id in ("active", "kids")
+    ]
     sponsors = {
         athlete_id: _load_sponsor(athlete_id)
+        for _, prizes in sections
         for prize in prizes
         for athlete_id in prize.sponsors or []
     }
-    return render_template("pointless/active.html", prizes=prizes, sponsors=sponsors)
+    return render_template(
+        "pointless/active.html", sections=sections, sponsors=sponsors
+    )
 
 
 @blueprint.route("/generic/<leaderboard>")
@@ -51,8 +66,15 @@ def generic(leaderboard):
             if board.sponsors
             else None
         )
+        athlete_id = session.get("athlete_id")
         return render_template(
             "pointless/generic.html",
+            yours=board.yours,
+            your_data=(
+                load_your_data(board, athlete_id)
+                if board.yours and athlete_id
+                else None
+            ),
             fields=board.fields,
             title=board.title,
             description=board.description,
@@ -125,7 +147,9 @@ def _tagged_rides(photo_tags: bool) -> str:
     """
 
 
-def _get_hashtag_tdata(hashtag, alttag, orderby, friendless, min_miles, photo_tags):
+def _get_hashtag_tdata(
+    hashtag, alttag, orderby, friendless, min_miles, photo_tags, banned
+):
     """
     Build the hashtag table data.
 
@@ -190,8 +214,7 @@ def _get_hashtag_tdata(hashtag, alttag, orderby, friendless, min_miles, photo_ta
                 A.id, A.display_name
         )
         select
-            H.*,
-            rank() over (order by H.{rank_by} desc) as hashtag_rank
+            H.*
         from
             htdata H
         order by
@@ -202,6 +225,8 @@ def _get_hashtag_tdata(hashtag, alttag, orderby, friendless, min_miles, photo_ta
         min_miles=min_miles or 0.0,
         friendless=friendless or False,
     )
+    rows = sess.execute(q).fetchall()
+    places = ranks([(x._mapping["id"], x._mapping[rank_by]) for x in rows], banned)
     retval = [
         (
             x._mapping["id"],
@@ -209,10 +234,10 @@ def _get_hashtag_tdata(hashtag, alttag, orderby, friendless, min_miles, photo_ta
             x._mapping["hashtag_rides"],
             x._mapping["hashtag_miles"],
             x._mapping["hashtag_days"],
-            x._mapping["hashtag_rank"],
+            place,
             x._mapping["hashtag_photos"],
         )
-        for x in sess.execute(q).fetchall()
+        for x, place in zip(rows, places)
     ]
     return {"tdata": retval}
 
@@ -368,6 +393,7 @@ def hashtag_leaderboard(hashtag):
             friendless=meta.friendless if meta else None,
             min_miles=meta.min_miles if meta else None,
             photo_tags=photo_tags,
+            banned=banned,
         )
     elif view == "photos":
         args = _get_phototag_tdata(request=request, hashtag=ht, photo_tags=photo_tags)
@@ -444,6 +470,7 @@ def segment_leaderboard(segment):
         "pointless/segment.html",
         data={
             "tdata": tdata,
+            "ranks": ranks([(row[0], row[3]) for row in tdata], banned),
             "segment_id": segment,
             "segment_name": (
                 meta.segment_name

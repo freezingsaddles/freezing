@@ -76,10 +76,10 @@ def register_athlete_team(
     """
     Update the database with the configured team that matches the athlete's clubs.
 
-    Sets ``athlete_model.clubs`` to every configured club the athlete is in, even
-    when no team can be chosen, and ``athlete_model.team`` to the chosen one. The
-    team rows are added to the current scoped session but not committed; the
-    caller owns the transaction.
+    Sets ``athlete_model.clubs`` to every configured club the athlete is in, the
+    main club among them, even when no team can be chosen, and
+    ``athlete_model.team`` to the chosen one. The team rows are added to the
+    current scoped session but not committed; the caller owns the transaction.
 
     :param strava_athlete: The athlete returned by ``stravalib``'s
         ``Client.get_athlete()``; only ``id``, ``firstname``, ``lastname`` and
@@ -138,7 +138,7 @@ def _choose_team(
     teams = {
         c.id: _team(session, c, observer_teams)
         for c in strava_athlete.clubs
-        if c.id in configured
+        if c.id in configured or c.id == main_team
     }
     athlete_model.clubs = list(teams.values())
 
@@ -164,11 +164,7 @@ def _choose_team(
             )
         )
 
-    club = matches[0]
-    team = teams.get(club.id)
-    if team is None:
-        team = _team(session, club, observer_teams)
-        athlete_model.clubs.append(team)
+    team = teams[matches[0].id]
     athlete_model.team = team
     return team
 

@@ -2,6 +2,7 @@ import decimal
 import logging
 import os
 from datetime import datetime
+from html import escape
 from typing import Any
 
 import yaml
@@ -28,14 +29,14 @@ class GenericBoardField(BaseMessage):
     def format_value(self, v, row):
         if isinstance(v, str):
             if self.format:
-                return self.format.format(**dict(row._mapping))
-            return v
+                return self.format.format(**_escaped(row))
+            return escape(v)
 
         if isinstance(v, (float, decimal.Decimal)):
             # The format is a str.format spec such as a fixed number of digits
             # or a thousands separator.
             if self.formatx:
-                return self.formatx.format(**dict(row._mapping))
+                return self.formatx.format(**_escaped(row))
             if self.format:
                 return self.format.format(v)
             return f"{v:,.2f}"
@@ -52,6 +53,11 @@ class GenericBoardField(BaseMessage):
             return v.isoformat()
 
         return v
+
+
+def _escaped(row) -> dict[str, Any]:
+    """Return the row's values with their text made safe to put in HTML."""
+    return {k: escape(v) if isinstance(v, str) else v for k, v in row._mapping.items()}
 
 
 class GenericBoardFieldSchema(BaseSchema):
@@ -75,8 +81,12 @@ class GenericBoard(BaseMessage):
     discord: int | None = None
     sponsors: list[int] | None = None
     banned: list[int] | None = None  # banned for prior win
+    # SQL put ahead of the query, and of the yours query, which share it.
+    common: str | None = None
     query: str | None = None
     fields: list[GenericBoardField] | None = None
+    # The logged-in rider's own rows, which the query selects by :athlete_id.
+    yours: "GenericBoard | None" = None
 
 
 class GenericBoardSchema(BaseSchema):
@@ -91,7 +101,9 @@ class GenericBoardSchema(BaseSchema):
     banned = fields.List(fields.Int())
     # Absent for a board whose rows are put together in Python, such as
     # arlington, which has only its title and fields here.
+    common = fields.Str(load_default=None)
     query = fields.Str(load_default=None)
+    yours = fields.Nested(lambda: GenericBoardSchema(), load_default=None)
     fields = fields.Nested(GenericBoardFieldSchema, many=True, required=False)
 
 
@@ -101,7 +113,7 @@ def load_board_and_data(leaderboard) -> tuple[GenericBoard, list[dict[str, Any]]
         raise ObjectNotFound(f"Board {leaderboard} has no query")
 
     with meta.transaction_context(read_only=True) as session:
-        rs = session.execute(text(board.query))
+        rs = session.execute(text(_sql(board, board.query)))
 
         if not board.fields:
             board.fields = [GenericBoardField(name=k, label=k) for k in rs.keys()]
@@ -109,6 +121,22 @@ def load_board_and_data(leaderboard) -> tuple[GenericBoard, list[dict[str, Any]]
         rows = rs.fetchall()
 
         return board, format_rows(rows, board)
+
+
+def load_your_data(board: GenericBoard, athlete_id: int) -> list[dict[str, Any]]:
+    """Return the rider's own rows of a board that has a yours query."""
+    yours = board.yours
+    if yours is None or yours.query is None:
+        raise ObjectNotFound(f"Board {board.title} has no yours query")
+    with meta.transaction_context(read_only=True) as session:
+        rows = session.execute(
+            text(_sql(board, yours.query)), {"athlete_id": athlete_id}
+        ).fetchall()
+        return format_rows(rows, yours)
+
+
+def _sql(board: GenericBoard, query: str) -> str:
+    return f"{board.common}\n{query}" if board.common else query
 
 
 def load_board(leaderboard) -> GenericBoard:
@@ -143,12 +171,14 @@ def format_rows(rows, board) -> list[dict[str, Any]]:
             if athlete_id in banned
             else '<a href="/people/{id}" class="hover-underline">{name}</a>'
         )
-        return template.format(id=athlete_id, name=row._mapping["athlete_name"])
+        return template.format(
+            id=athlete_id, name=escape(str(row._mapping["athlete_name"]))
+        )
 
     def format_team(row):
         template = '<a href="/teams/{id}" class="hover-underline">{name}</a>'
         return template.format(
-            id=row._mapping["team_id"], name=row._mapping["team_name"]
+            id=row._mapping["team_id"], name=escape(str(row._mapping["team_name"]))
         )
 
     def format_field(f: GenericBoardField, row) -> str:
@@ -163,17 +193,30 @@ def format_rows(rows, board) -> list[dict[str, Any]]:
             {f.name: format_field(f, row) for f in board.fields} for row in rows
         ]
         rank_by = next(iter([f.name for f in board.fields if f.rank_by]), None)
-        return formatted if rank_by is None else rank_rows(formatted, rank_by)
+        if rank_by is None:
+            return formatted
+        places = ranks(
+            [(row._mapping["athlete_id"], row._mapping[rank_by]) for row in rows],
+            banned,
+        )
+        return [{**row, "rank": place} for row, place in zip(formatted, places)]
     except KeyError as ke:
         raise RuntimeError(f"Field not found in result row: {ke}") from ke
 
 
-def rank_rows(rows, rank_by, index=1, rank=0, rank_value=None) -> list[dict[str, Any]]:
-    if len(rows) == 0:
-        return rows
-    head, *tail = rows
-    head_value = head[rank_by]
-    head_rank = rank if index > 1 and head_value == rank_value else index
-    return [{**head, "rank": head_rank}] + rank_rows(
-        tail, rank_by, 1 + index, head_rank, head_value
-    )
+def ranks(rows: list[tuple[int, Any]], ineligible: list[int]) -> list[int | None]:
+    """Rank (athlete id, score) pairs, already in order, skipping the ineligible.
+
+    Tied scores share a rank, and an ineligible rider has none.
+    """
+    places: list[int | None] = []
+    place, score, count = None, None, 0
+    for athlete_id, value in rows:
+        if athlete_id in ineligible:
+            places.append(None)
+            continue
+        count += 1
+        if count == 1 or value != score:
+            place, score = count, value
+        places.append(place)
+    return places
