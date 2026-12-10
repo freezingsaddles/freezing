@@ -99,6 +99,7 @@ tags:
     rank_by: days
     default_view: photos
 
+  # Scored by generic/bridge; kept here for its photos and for Freezebot.
   - tag: bridge
     name: The Bridge Prize
     description: |

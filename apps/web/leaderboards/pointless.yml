@@ -19,8 +19,10 @@ prizes:
     category: active
   - url: /pointless/hashtag/book
     category: active
-  - url: /pointless/hashtag/bridge
+  - url: /pointless/generic/bridge
     category: active
+  - url: /pointless/hashtag/bridge
+    category: hidden
   - url: /pointless/hashtag/bikepacking
     category: active
   - url: /pointless/hashtag/biathlon
