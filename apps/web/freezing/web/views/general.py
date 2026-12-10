@@ -51,6 +51,7 @@ class AccessDenied(RuntimeError):
 # Some of the generic leaderboards ought to be pure hashtag leaderboards.
 custom_tag_pages = {
     "alaska": "generic/alaska",
+    "bridge": "generic/bridge",
     "civilwarmarker": "civilwarhistory",
     "civilwarstreet": "civilwarhistory",
     "commute": "generic/commute",
@@ -307,7 +308,7 @@ def _trending_tags():
         ride_tags = {}  # Prevent double-tagging
         for hashtag in findall(r"(?<=#)\w+", res._mapping["tagged"]):
             desuffix = fullmatch(
-                r"(?i)(withkid|foodrescue|fsrealsuppleride).*", hashtag
+                r"(?i)(withkid|foodrescue|fsrealsuppleride|bridge).*", hashtag
             )
             hashtag = desuffix[1] if desuffix else hashtag
             if not fullmatch(

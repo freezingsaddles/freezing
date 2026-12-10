@@ -1,0 +1,96 @@
+---
+title: The Bridge Prize
+description: |
+  Ride over a bridge, take a photo of the bridge, and tag the <em>photo</em> with <code>#bridge</code>
+  on Strava. Each bridge photo scores a point. When you complete a challenge, tag the <em>ride</em>
+  with <code>#bridgebonus</code> and 10 points will be added to the leaderboard. Most points wins.
+  <a href="/pointless/hashtag/bridge?view=photos" class="hover-underline">See the bridges</a>.
+discord: 1573358721793531905
+sponsors: [516697]
+fields:
+  - name: athlete_id
+    visible: false
+  - name: athlete_name
+    label: Rider
+    type: athlete
+  - name: bridges
+    label: Bridges
+    type: number
+    format: "{0:.0f}"
+  - name: bonuses
+    label: Bonuses
+    type: number
+    format: "{0:.0f}"
+  - name: points
+    label: Points
+    type: number
+    format: "{0:,.0f}"
+    rank_by: true
+  - name: ride_ids
+    visible: false
+common: |
+  with bridge_photos as (
+    -- The tag is a prefix, so #bridges counts, but #bridgebonus is not a bridge.
+    select P.ride_id, count(*) as photos
+    from ride_photos P
+    where regexp_replace(lower(P.caption), '#bridgebonus', '') like '%#bridge%'
+    group by P.ride_id
+  ),
+  scored as (
+    select
+      R.id as ride_id,
+      R.athlete_id,
+      coalesce(B.photos, 0) as bridges,
+      lower(R.name) like '%#bridgebonus%' as bonus
+    from rides R
+      left join bridge_photos B on B.ride_id = R.id
+    where B.ride_id is not null or lower(R.name) like '%#bridgebonus%'
+  )
+query: |
+  select
+    A.id as athlete_id,
+    A.display_name as athlete_name,
+    sum(S.bridges) as bridges,
+    sum(S.bonus) as bonuses,
+    sum(S.bridges) + 10 * sum(S.bonus) as points,
+    group_concat(hex(S.ride_id)) as ride_ids
+  from scored S
+    join athletes A on A.id = S.athlete_id
+    join teams T on T.id = A.team_id
+  group by A.id, A.display_name
+  order by points desc, athlete_name asc
+yours:
+  title: Your Bridges
+  description: Each ride that scored, and what it scored.
+  fields:
+    - name: ride_date
+      label: Date
+      type: date
+      format: "%b %-d"
+    - name: ride_name
+      label: Ride
+      format: '<a href="https://www.strava.com/activities/{ride_id}" class="hover-underline" target="_blank" rel="noreferrer">{ride_name}</a>'
+    - name: bridges
+      label: Bridges
+      type: number
+      format: "{0:.0f}"
+    - name: bonus
+      label: Bonus
+      type: number
+      format: "{0:.0f}"
+    - name: points
+      label: Points
+      type: number
+      format: "{0:,.0f}"
+  query: |
+    select
+      timestamp(R.competition_date) as ride_date,
+      R.id as ride_id,
+      R.name as ride_name,
+      S.bridges,
+      10 * S.bonus as bonus,
+      S.bridges + 10 * S.bonus as points
+    from scored S
+      join rides R on R.id = S.ride_id
+    where R.athlete_id = :athlete_id
+    order by R.start_date desc
