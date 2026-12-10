@@ -46,6 +46,7 @@ classifiers = [
 freezing-sync = "freezing.sync.run:main"
 freezing-deauthorize = "freezing.sync.cli.deauthorize:main"
 freezing-deauthorize-history = "freezing.sync.cli.deauthorize_history:main"
+freezing-recent-activity = "freezing.sync.cli.recent_activity:main"
 freezing-sync-activities = "freezing.sync.cli.sync_activities:main"
 freezing-sync-athletes = "freezing.sync.cli.sync_athletes:main"
 freezing-sync-detail = "freezing.sync.cli.sync_details:main"
