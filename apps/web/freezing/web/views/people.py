@@ -1,12 +1,23 @@
 from datetime import datetime, timedelta
 from math import ceil
+from urllib.parse import urlsplit
 
-from flask import Blueprint, abort, g, render_template, session
-from sqlalchemy import case, distinct, func, text
+from flask import (
+    Blueprint,
+    abort,
+    g,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from sqlalchemy import case, delete, distinct, func, text
 
 from freezing.model import meta
 from freezing.model.orm import Athlete, AthleteSeason, Team
-from freezing.web import config
+from freezing.web import config, data
+from freezing.web.autolog import log
 from freezing.web.utils.tribes import load_tribes, query_tribes
 from freezing.web.views.general import login_page
 
@@ -58,6 +69,44 @@ def people_show_me():
     if not g.logged_in:
         return login_page(state="me")
     return people_show_person(session["athlete_id"])
+
+
+@blueprint.route("/me/withdraw", methods=["POST"])
+def withdraw():
+    """
+    Take the rider out of Freezing Saddles: disconnect Strava and delete them.
+
+    Nothing is lost for good: connecting Strava again syncs their rides back.
+    """
+    # Nothing else stops another site posting here on a rider's behalf.
+    origin = request.headers.get("Origin")
+    if origin and urlsplit(origin).netloc != request.host:
+        abort(403)
+    if not g.logged_in:
+        return redirect(url_for(".people_show_me"))
+
+    athlete = g.athlete
+    rides = athlete.rides.count()
+    if athlete.refresh_token is not None or athlete.access_token is not None:
+        try:
+            data.strava_client(athlete).deauthorize()
+        except Exception as ex:
+            # Our side goes regardless; Strava's events for them find no one.
+            log.warning(f"Could not deauthorize withdrawing athlete {athlete.id}: {ex}")
+    log.info(
+        f"Athlete {athlete.id} ({athlete.name}) withdrew: "
+        f"registered={athlete.registered}, friend={athlete.friend}, "
+        f"team={athlete.team_id}, rides={rides}"
+    )
+    meta.scoped_session().execute(delete(Athlete).where(Athlete.id == athlete.id))
+    meta.scoped_session().commit()
+    session.clear()
+    return redirect(url_for(".withdrawn"))
+
+
+@blueprint.route("/withdrawn")
+def withdrawn():
+    return render_template("people/withdrawn.html")
 
 
 @blueprint.route("/<user_id>")
