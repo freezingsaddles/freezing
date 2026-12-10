@@ -504,6 +504,14 @@
 </div>
 {% endblock %}
 {% block foot %}
+    {% if step == "login" %}
+        <script>
+$(document).ready(function() {
+	$("#private-scope").click(() => $("#connect-strava").attr('href', {{ private_authorize_url|tojson }}));
+	$("#public-scope").click(() => $("#connect-strava").attr('href', {{ public_authorize_url|tojson }}));
+});
+        </script>
+    {% endif %}
     {% if step == "club" and not team %}
         <script>
             // Joining happens in a Strava tab, so re-check the club on the way back.
