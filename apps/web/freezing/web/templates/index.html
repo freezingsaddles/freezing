@@ -270,6 +270,14 @@
                     Please log out and then log back in again to reauthorize Strava.
                 </div>
             {% endif %}
+            {% if no_activity_access and not bafs_is_over %}
+                <div class="py-2 alert alert-warning mb-0 text-center">
+                    <strong>We can't see any of your rides!</strong>
+                    When you connected Strava you turned off <em>View data about your activities</em>.
+                    Please <a href="/register?step=login&amp;profile=activity">connect Strava again</a>
+                    and leave that box ticked.
+                </div>
+            {% endif %}
             {% if not bafs_is_live %}
                 <div class="alert alert-info mb-0">
                     The shiny new Freezing Saddles competition for the upcoming winter hasn't

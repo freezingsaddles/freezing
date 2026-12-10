@@ -21,6 +21,10 @@
                     {% elif u._mapping["friend"] %}
                         <span class="badge text-bg-info ms-1">Friend</span>
                     {% endif %}
+                    {% if u._mapping["activity_access"] == false %}
+                        <span class="badge text-bg-danger ms-1"
+                              title="Connected Strava without letting us see their activities">No Ride Access</span>
+                    {% endif %}
                 </td>
                 <td>
                     <a href="/teams/{{ u._mapping['team_id'] }}"

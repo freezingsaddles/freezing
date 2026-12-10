@@ -84,6 +84,8 @@ class Athlete(StravaEntity):
     registered = Column(Boolean, nullable=True)
     # Whether they registered as a Friend of BAFS; null if not recorded.
     friend = Column(Boolean, nullable=True)
+    # Whether they let us read their activities; null until we know.
+    activity_access = Column(Boolean, nullable=True)
     discord_user_id = Column(BigInteger, nullable=True, unique=True)
     discord_username = Column(String(255), nullable=True)
 
