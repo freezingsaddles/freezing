@@ -36,7 +36,12 @@ from freezing.sync.exc import (
 from freezing.sync.utils import wktutils
 from freezing.sync.utils.cache import CachingActivityFetcher
 
-from . import BaseSync, StravaClientForAthlete, has_strava_authorization
+from . import (
+    BaseSync,
+    StravaClientForAthlete,
+    has_strava_authorization,
+    lacks_activity_permission,
+)
 from .photos import schedule_fetch, schedule_one_more_fetch
 from .streams import schedule_track_retry
 
@@ -525,11 +530,17 @@ class ActivitySync(BaseSync):
                 ) from e
             except IneligibleActivity:
                 raise
-            except AccessUnauthorized:
-                self.logger.error(
-                    f"Invalid authorization token for {athlete} (removing)"
-                )
-                athlete.access_token = None
+            except AccessUnauthorized as e:
+                if lacks_activity_permission(e):
+                    self.logger.warning(
+                        f"{athlete} has not let us read their activities"
+                    )
+                    athlete.activity_access = False
+                else:
+                    self.logger.error(
+                        f"Invalid authorization token for {athlete} (removing)"
+                    )
+                    athlete.access_token = None
             except Fault as x:
                 self.logger.exception(
                     "Stravalib fault: "
@@ -1105,11 +1116,17 @@ class ActivitySync(BaseSync):
                         athlete=athlete,
                         rewrite=rewrite,
                     )
-                except AccessUnauthorized:
-                    self.logger.error(
-                        f"Invalid authorization token for {athlete} (removing)"
-                    )
-                    athlete.access_token = None
+                except AccessUnauthorized as e:
+                    if lacks_activity_permission(e):
+                        self.logger.warning(
+                            f"{athlete} has not let us read their activities"
+                        )
+                        athlete.activity_access = False
+                    else:
+                        self.logger.error(
+                            f"Invalid authorization token for {athlete} (removing)"
+                        )
+                        athlete.access_token = None
                     sess.add(athlete)
                     sess.commit()
                 except Exception:
