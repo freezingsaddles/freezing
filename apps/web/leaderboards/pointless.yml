@@ -52,8 +52,18 @@ prizes:
   - url: /pointless/hashtag/adulting
     category: unsponsored
   - name: Extra Mile
-    # discord: 1449623779167698954
-    category: hidden
+    discord: 1580713738196226184
+    sponsors: [18598057]
+    description: |
+      This prize goes to the person or people with the most compelling stories of how they overcame
+      challenges to get their daily mile(s) recorded, or failed gloriously trying. The prize is a
+      donation in the winner's name to the bike-related charity of their choice. Past winners have
+      shown grit and determination by using children's bikes on icy driveways, renting sketchy bikes
+      from sketchy people, and riding through personal and literal darkness, all just to get their
+      daily miles logged. The sponsor wants to hear what you will do this year to keep the pedals
+      turning! Post your entries in the prize's Discord channel. Be as crazy as you like, but be safe
+      out there!
+    category: active
   - url: /pointless/hashtag/420
     category: hidden
   - url: /pointless/hashtag/fire

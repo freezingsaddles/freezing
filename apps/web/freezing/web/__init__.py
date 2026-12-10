@@ -147,7 +147,8 @@ class PointlessPrize(BaseMessage):
     name: str | None = None
     discord: int | None = None
     category: str | None = None
-    # From the prize's own board, for the list of active prizes.
+    # For the list of active prizes: from the prize's own board, or given here
+    # for a prize with no board.
     description: str | None = None
     sponsors: list[int] | None = None
 
@@ -159,6 +160,8 @@ class PointlessPrizeSchema(BaseSchema):
     category = fields.Str(required=True)
     name = fields.Str()
     discord = fields.Int()
+    description = fields.Str()
+    sponsors = fields.List(fields.Int())
 
 
 class PointlessPrizes(BaseMessage):
