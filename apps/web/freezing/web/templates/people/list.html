@@ -21,14 +21,20 @@
                     {% elif u._mapping["friend"] %}
                         <span class="badge text-bg-info ms-1">Friend</span>
                     {% endif %}
+                    {% if not u._mapping["in_club"] %}
+                        <span class="badge text-bg-danger ms-1"
+                              title="Not in the Freezing Saddles Strava club">Not In Club</span>
+                    {% endif %}
                     {% if u._mapping["activity_access"] == false %}
                         <span class="badge text-bg-danger ms-1"
                               title="Connected Strava without letting us see their activities">No Ride Access</span>
                     {% endif %}
                 </td>
                 <td>
-                    <a href="/teams/{{ u._mapping['team_id'] }}"
-                       class="hover-underline">{{ u._mapping['team_name'] }}</a>
+                    {% if u._mapping["team_id"] %}
+                        <a href="/teams/{{ u._mapping['team_id'] }}"
+                           class="hover-underline">{{ u._mapping['team_name'] }}</a>
+                    {% endif %}
                 </td>
                 <td class="number">{{ u._mapping['rides']|groupnum }}</td>
                 <td class="number">{{ u._mapping['miles']|round|int|groupnum }}</td>

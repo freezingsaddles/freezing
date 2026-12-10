@@ -26,17 +26,26 @@ def get_today() -> datetime:
 
 @blueprint.route("/")
 def people_list_users():
+    # Until the competition starts, riders who haven't found a team yet are
+    # listed too, so a sign-up that stalled before the club is easy to spot.
     q = text("""
              select A.id, A.display_name, A.team_id, T.name as team_name,
              A.registered, A.friend, A.activity_access,
+             C.team_id is not null as in_club,
              count(R.id) as rides, coalesce(sum(R.distance), 0) as miles
              from athletes A
-             join teams T on T.id = A.team_id and not T.leaderboard_exclude
+             left join teams T on T.id = A.team_id
+             left join athlete_clubs C on C.athlete_id = A.id and C.team_id = :main
              left join rides R on R.athlete_id = A.id
+             where (T.id is not null and not T.leaderboard_exclude)
+                or (T.id is null and :before_start)
              group by A.id, A.display_name, A.team_id, T.name, A.registered, A.friend,
-               A.activity_access
+               A.activity_access, C.team_id
              order by lower(A.display_name)
-             """)
+             """).bindparams(
+        main=config.MAIN_TEAM,
+        before_start=get_local_datetime() < config.START_DATE,
+    )
     return render_template(
         "people/list.html", users=meta.scoped_session().execute(q).fetchall()
     )
