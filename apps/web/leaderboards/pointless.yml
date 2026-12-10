@@ -115,7 +115,12 @@ prizes:
     url: /pointless/arlington
     category: unsponsored
   - name: Meh-diocrity
-    category: hidden
+    discord: 1580720561221537892
+    sponsors: [1547193]
+    description: |
+      The team and the rider who end up exactly in the middle of the standings win some sort of
+      mediocre prize. With an even number of teams or riders, both of the middle two places win.
+    category: active
   - url: /pointless/generic/nightrider
     category: active
   - url: /pointless/generic/opmdays
