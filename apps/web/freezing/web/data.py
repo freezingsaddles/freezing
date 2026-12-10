@@ -42,8 +42,14 @@ def register_athlete_team(strava_athlete, athlete_model):
 
 
 def fetch_strava_athlete(athlete_model):
+    """Read the athlete and their clubs from Strava now."""
+    client = strava_client(athlete_model)
+    return teams.fill_clubs(client, client.get_athlete())
+
+
+def strava_client(athlete_model) -> Client:
     """
-    Read the athlete and their clubs from Strava now.
+    Make a Strava client acting as the athlete.
 
     Renews the access token first if it is about to expire.
     """
@@ -64,4 +70,4 @@ def fetch_strava_athlete(athlete_model):
         # what follows fails.
         meta.scoped_session().commit()
         client.access_token = token["access_token"]
-    return teams.fill_clubs(client, client.get_athlete())
+    return client
