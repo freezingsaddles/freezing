@@ -35,6 +35,8 @@ prizes:
     category: hidden
   - url: /pointless/hashtag/civilwarforts
     category: hidden
+  - url: /pointless/hashtag/dqa
+    category: hidden
   - url: /pointless/generic/billygoat-indiv
     category: unsponsored
   - url: /pointless/generic/billygoat-team

@@ -1,6 +1,6 @@
 package org.freezingsaddles.freezebot
 
-import java.time.{LocalDate, MonthDay}
+import java.time.{Instant, LocalDate, MonthDay, ZoneId}
 
 class ForumTest extends munit.FunSuite:
   private val names = Set("bingo")
@@ -58,4 +58,45 @@ class ForumTest extends munit.FunSuite:
     assert(Forum.choose("(the)", jan, posts).isLeft)
     // Only a head word counts: `bike` is the shop's head and merely the sign post's qualifier.
     assertEquals(Forum.choose("bike", jan, posts), Right("bikeshop"))
+
+  private val ny                       = ZoneId.of("America/New_York")
+  private def at(iso: String): Instant = Instant.parse(iso)
+
+  test("a scheduled post's title starts with its kickoff, in the competition's zone"):
+    def kickoff(title: String) = Forum.kickoff(title, 2027, ny)
+    assertEquals(
+      kickoff("Jan 3 2pm - PWHL: Frost (A) vs Sea Lions (B)"),
+      Some(at("2027-01-03T19:00:00Z")),
+    )
+    assertEquals(
+      kickoff("January 3rd 2:30 PM – Frost vs Sea Lions"),
+      Some(at("2027-01-03T19:30:00Z")),
+    )
+    assertEquals(kickoff("Jan 1, 5pm: Rose Bowl"), Some(at("2027-01-01T22:00:00Z")))
+    assertEquals(kickoff("Feb 7 at 6:30pm - Super Bowl"), Some(at("2027-02-07T23:30:00Z")))
+    assertEquals(kickoff("Mar 14 14:00 - Curling"), Some(at("2027-03-14T18:00:00Z")))
+    assertEquals(kickoff("Jan 9 12am - Midnight"), Some(at("2027-01-09T05:00:00Z")))
+    assertEquals(kickoff("Jan 9 12pm - Noon"), Some(at("2027-01-09T17:00:00Z")))
+    // Summer time, which the season reaches in March.
+    assertEquals(kickoff("Mar 15 2pm - Curling"), Some(at("2027-03-15T18:00:00Z")))
+    assertEquals(kickoff("Rules and schedule"), None)
+    assertEquals(kickoff("Jan 3 - no time"), None)
+    assertEquals(kickoff("Feb 30 2pm - no such day"), None)
+
+  private val events = List(
+    "rose"  -> "Jan 1 5pm - Rose Bowl",
+    "frost" -> "Jan 3 2pm - PWHL: Frost (A) vs Sea Lions (B)",
+    "rules" -> "How to play",
+    "curl"  -> "Jan 9 1pm - Curling",
+    "curl2" -> "Jan 9 1pm - Curling again",
+  )
+
+  test("a ride's pick is for the next event to kick off after it began"):
+    assertEquals(Forum.next(at("2027-01-01T13:00:00Z"), ny, events), Right("rose"))
+    // After the Rose Bowl kicks off, picks are for the next game.
+    assertEquals(Forum.next(at("2027-01-01T22:00:00Z"), ny, events), Right("frost"))
+    assertEquals(Forum.next(at("2027-01-03T18:59:00Z"), ny, events), Right("frost"))
+    // Two events at once, or none to come, is nobody's.
+    assert(Forum.next(at("2027-01-05T12:00:00Z"), ny, events).isLeft)
+    assert(Forum.next(at("2027-01-10T12:00:00Z"), ny, events).isLeft)
 end ForumTest

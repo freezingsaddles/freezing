@@ -170,6 +170,23 @@ tags:
     description: Eat doughnuts, tag <code>#donut</code>, intrinsically win?
     rank_by: rides
 
+  - tag: dqa
+    alt: dqb
+    name: Draft Queens
+    description: |
+      A silly photo challenge where you bet on the winners of upcoming sporting events. Instead of
+      risking your mortgage you'll be exercising, making new friends, and hopefully getting really into
+      the World Curling Mixed Doubles Championships.
+      Before each event, go on a ride and post a photo representing the team you think will win, and
+      tag the <em>photo</em> with <code>#DQA</code> or <code>#DQB</code> in its description on Strava.
+      A winning pick gets 3 points, a losing one 1 point. The sponsor posts the schedule, and which team
+      is A and which is B, in the Discord channel. Picks close at kickoff: a ride that starts after
+      kickoff picks for the next event.
+      You have creative freedom: picking the Minnesota Frost? Literal frost, a Wendy's Frosty, the
+      Minnesota state flag, up to you. Just get out there and ride.
+    rank_by: judged
+    default_view: photos
+
   # This is a first cut of an implementation for this, to really hew to the rules would be much more
   # complicated - involving excluding rides that are < 5 miles (per day maybe?) and geofencing rides to the DMV.
   - tag: FirstTimeFS
