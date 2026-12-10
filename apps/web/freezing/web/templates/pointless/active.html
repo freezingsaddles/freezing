@@ -12,9 +12,18 @@
                     <div class="card h-100 bg-light prize-card">
                         <div class="card-body">
                             <h5 class="card-title">
-                                <a href="{{ prize.url }}"
-                                   class="stretched-link text-reset hover-underline"
-                                   {% if prize.url.startswith("http") %}target="_blank" rel="noreferrer"{% endif %}>{{ prize.name }}</a>
+                                {% if prize.url %}
+                                    <a href="{{ prize.url }}"
+                                       class="stretched-link text-reset hover-underline"
+                                       {% if prize.url.startswith("http") %}target="_blank" rel="noreferrer"{% endif %}>{{ prize.name }}</a>
+                                {% elif prize.discord %}
+                                    <a href="https://discord.com/channels/1443244420358213643/{{ prize.discord }}"
+                                       class="stretched-link text-reset hover-underline"
+                                       target="_blank"
+                                       rel="noreferrer">{{ prize.name }}</a>
+                                {% else %}
+                                    {{ prize.name }}
+                                {% endif %}
                             </h5>
                             {% if prize.description %}<div class="card-text">{{ prize.description | safe }}</div>{% endif %}
                         </div>
