@@ -352,6 +352,17 @@ tags:
     # discord: 1455974154137239787
     friendless: true
 
+  - tag: selfie
+    name: The Selfie Prize
+    description: |
+      Take a selfie with a riding buddy and tag the <em>photo</em> (or the ride) with
+      <code>#selfie</code> on the day of the ride. One per day, each buddy counts once, and your
+      buddy must agree to appear online. Most selfies wins; ties go to the most miles.
+    discord: 1580975161547686101
+    freezebot: true
+    sponsors: [11555517]
+    rank_by: days
+
   - tag: singlespeed
     name: Singlespeed
     description: |

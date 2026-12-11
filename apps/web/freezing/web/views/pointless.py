@@ -372,7 +372,9 @@ def hashtag_leaderboard(hashtag):
     view = request.args.get("view", default_view or "leaderboard")
     # A board whose photos are the point takes the tag from a photo description
     # as well as from the ride title, on every tab.
-    photo_tags = default_view == "photos" or rank_by == "photos"
+    photo_tags = (
+        default_view == "photos" or rank_by == "photos" or bool(meta and meta.freezebot)
+    )
     sponsors = (
         [_load_sponsor(sponsor) for sponsor in meta.sponsors]
         if meta and meta.sponsors
