@@ -314,18 +314,14 @@ def _parse_point(wkt):
 
 # The full geojson structure is triple the size of what we need
 def _hashtag_filter(hash_tag) -> str:
-    """Match a ride to a hashtag, by title and, on a photo board, by caption.
-
-    A board whose photos are the point takes the tag from a photo's description,
-    so the map has to find those rides the same way the other tabs do.
-    """
+    """Match a ride to a hashtag, by title and, on a photo_tags board, by caption."""
     if not hash_tag:
         return "true"
     try:
         board = load_hashtag(hash_tag)
     except ObjectNotFound:
         board = None
-    if board and board.default_view == "photos":
+    if board and board.photo_tags:
         return (
             "(R.name like :hash_tag or R.id in "
             "(select P.ride_id from ride_photos P where lower(P.caption) like :hash_tag))"
