@@ -242,10 +242,11 @@ tags:
       Organize a Freezing Saddles group ride, let people know about it at least the day before,
       and tag it <code>#GroupRideGuru</code>. Whoever leads the most group rides wins.
       For <code>#GroupRideGiganticus</code>, post a photo of your group ride in the Discord
-      channel (photos on a <code>#GroupRideGuru</code> ride are posted there for you); the ride
-      leader whose photo has the most riders wins.
+      channel, or tag the <em>photo</em> <code>#GroupRideGuru</code> on Strava and it is posted
+      there for you; the ride leader whose photo has the most riders wins.
     discord: 1581003273316597892
     freezebot: true
+    photo_tags: true
     sponsors: [190447]
     rank_by: rides
 
