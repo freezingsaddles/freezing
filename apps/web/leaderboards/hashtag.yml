@@ -227,7 +227,7 @@ tags:
     description: |
       Join a Freezing Saddles group ride and tag it <code>#GroupRideGroupie</code>. Whoever joins
       the most group rides wins.
-    discord: 1443352762212417708
+    discord: 1581003273316597892
     sponsors: [190447]
     rank_by: rides
 
@@ -238,7 +238,7 @@ tags:
       and tag it <code>#GroupRideGuru</code>. Whoever leads the most group rides wins.
       For <code>#GroupRideGiganticus</code>, post a photo of your group ride in the Discord
       channel; the ride leader whose photo has the most riders wins.
-    discord: 1443352762212417708
+    discord: 1581003273316597892
     sponsors: [190447]
     rank_by: rides
 
