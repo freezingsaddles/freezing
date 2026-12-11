@@ -162,6 +162,8 @@ prizes:
     category: hidden
   - url: /pointless/generic/avgdist
     category: unsponsored
+  - url: /pointless/hashtag/selfie
+    category: active
   - url: /pointless/hashtag/singlespeed
     category: active
   - url: /pointless/hashtag/socks
