@@ -225,7 +225,10 @@ tags:
   - tag: groupridegroupie
     name: Group Ride Groupie
     description: |
-      The person who joins the most group rides.
+      Join a group ride and tag it <code>#GroupRideGroupie</code>. Whoever joins the most group
+      rides wins.
+    discord: 1443352762212417708
+    sponsors: [190447]
     rank_by: rides
 
   - tag: grouprideguru
