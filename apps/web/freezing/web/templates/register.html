@@ -98,10 +98,10 @@
                 <a href="/">homepage</a>, click <em>Register Now</em> and finish your registration.
                 <strong>If the site does not state that you're registered, you're not registered.</strong>
             </div>
-            {% if not authorized or request.args.get("profile") in ("missing", "activity", "blank", "account") %}
-                {% if request.args.get("profile") == "blank" %}
+            {% if not authorized or profile in ("missing", "activity", "blank", "account") %}
+                {% if profile == "blank" %}
                     {{ blank_warning(athlete.name if athlete else None, "/register?step=login&profile=blank", "/register?step=club") }}
-                {% elif request.args.get("profile") == "account" %}
+                {% elif profile == "account" %}
                     <div class="alert alert-warning">
                         Strava connects whichever account you are logged in to. Go to
                         <a href="https://www.strava.com"
@@ -110,13 +110,13 @@
                         log out, and log in to the account you ride with before you click
                         <em>Connect with Strava</em> below.
                     </div>
-                {% elif request.args.get("profile") == "missing" %}
+                {% elif profile == "missing" %}
                     <div class="alert alert-warning">
                         Freezing Saddles needs permission to <em>View your complete Strava
                         profile</em>, or it can't see which Strava clubs you have joined. Please
                         click <em>Connect with Strava</em> below and leave that box ticked.
                     </div>
-                {% elif request.args.get("profile") == "activity" %}
+                {% elif profile == "activity" %}
                     <div class="alert alert-warning">
                         Freezing Saddles needs permission to <em>View data about your
                         activities</em>, or it can't see any of your rides. Please click

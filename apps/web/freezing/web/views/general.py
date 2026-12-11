@@ -544,9 +544,19 @@ def _note_blank(strava_athlete) -> bool:
 @blueprint.route("/register")
 def register():
     step = request.args.get("step", "intro")
+    athlete_id = session.get("athlete_id")
+    athlete = (
+        meta.scoped_session().query(Athlete).filter_by(id=athlete_id).first()
+        if athlete_id
+        else None
+    )
+    profile = request.args.get("profile")
+    no_activity = athlete is not None and athlete.activity_access is False
+    if no_activity and not profile:
+        profile = "activity"
     # Strava only shows its permissions again when forced to; otherwise a rider
     # reconnecting keeps the ones they chose before.
-    reconnect = request.args.get("profile") in (
+    reconnect = profile in (
         "missing",
         "activity",
         "blank",
@@ -571,12 +581,6 @@ def register():
     if config.ENVIRONMENT == "localdev":
         private_url = public_url = url_for(".authorization", state="register")
 
-    athlete_id = session.get("athlete_id")
-    athlete = (
-        meta.scoped_session().query(Athlete).filter_by(id=athlete_id).first()
-        if athlete_id
-        else None
-    )
     team = _competition_team(
         meta.scoped_session()
         .query(Team)
@@ -592,6 +596,8 @@ def register():
     authorized = athlete is not None and athlete.refresh_token is not None
     if athlete and not authorized and step not in ("intro", "login"):
         return redirect(url_for(".register", step="login"))
+    if authorized and no_activity and step not in ("intro", "login"):
+        return redirect(url_for(".register", step="login", profile="activity"))
 
     if step == "club" and "refresh" in request.args and athlete and not team:
         team = _competition_team(_refresh_team(athlete))
@@ -615,6 +621,7 @@ def register():
     return render_template(
         "register.html",
         step=step,
+        profile=profile,
         athlete=athlete,
         authorized=authorized,
         team=team,
