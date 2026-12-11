@@ -230,16 +230,23 @@ tags:
   - tag: groupridegroupie
     name: Group Ride Groupie
     description: |
-      Join a group ride and tag it <code>#GroupRideGroupie</code>. Whoever joins the most group
-      rides wins.
-    discord: 1443352762212417708
+      Join a Freezing Saddles group ride and tag it <code>#GroupRideGroupie</code>. Whoever joins
+      the most group rides wins.
+    discord: 1581003273316597892
     sponsors: [190447]
     rank_by: rides
 
   - tag: grouprideguru
     name: Group Ride Guru
     description: |
-      The person who organizes and leads the most amount of Freezing Saddles group rides.
+      Organize a Freezing Saddles group ride, let people know about it at least the day before,
+      and tag it <code>#GroupRideGuru</code>. Whoever leads the most group rides wins.
+      For <code>#GroupRideGiganticus</code>, post a photo of your group ride in the Discord
+      channel (photos on a <code>#GroupRideGuru</code> ride are posted there for you); the ride
+      leader whose photo has the most riders wins.
+    discord: 1581003273316597892
+    freezebot: true
+    sponsors: [190447]
     rank_by: rides
 
   - tag: heroesworkhere
