@@ -246,6 +246,7 @@ tags:
       there for you; the ride leader whose photo has the most riders wins.
     discord: 1581003273316597892
     freezebot: true
+    photo_tags: true
     sponsors: [190447]
     rank_by: rides
 
