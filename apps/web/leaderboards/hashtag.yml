@@ -71,6 +71,7 @@ tags:
       Ride your bike and play Bingo! The hashtag to use is <code>#bingo</code>. When you're playing this game, tag your <em>photos</em>, not your rides.
       Follow the hashtag with the item from the bingo card, as in <code>#bingo military flag</code> (for a bingo card <em>Flag (Military)</em>), so the photo can be matched to the right square.
       If you want to add commentary, just separate it with punctuation or a dash, like <code>#bingo military flag - this one was on a ride to the grocery store</code>.
+    photo_tags: true
     rank_by: days
     discord: 1573024035468738782
     sponsors: [3487165]
@@ -96,6 +97,7 @@ tags:
     discord: 1577476475576262666
     freezebot: true
     sponsors: [12125159]
+    photo_tags: true
     rank_by: days
     default_view: photos
 
@@ -105,6 +107,7 @@ tags:
     description: |
       Ride over a bridge, take a photo of the bridge, and tag the <em>photo</em> with <code>#bridge</code> on Strava.
       Most bridges wins.
+    photo_tags: true
     rank_by: photos
     discord: 1573358721793531905
     freezebot: true
@@ -125,6 +128,7 @@ tags:
     discord: 1579241715213009007
     freezebot: true
     sponsors: [42704775]
+    photo_tags: true
     rank_by: days
 
   - tag: calvinball
@@ -184,6 +188,7 @@ tags:
       kickoff picks for the next event.
       You have creative freedom: picking the Minnesota Frost? Literal frost, a Wendy's Frosty, the
       Minnesota state flag, up to you. Just get out there and ride.
+    photo_tags: true
     rank_by: judged
     default_view: photos
 
@@ -273,6 +278,7 @@ tags:
       Allow the sponsor to follow you on Strava.
     discord: 1574054238198173797
     freezebot: true
+    photo_tags: true
     rank_by: days
     default_view: photos
     sponsors: [2831630]
@@ -292,6 +298,7 @@ tags:
     discord: 1576766778611081276
     freezebot: true
     sponsors: [6946834]
+    photo_tags: true
     rank_by: rides
     min_miles: 1
 
@@ -339,6 +346,7 @@ tags:
     discord: 1574630233284550757
     freezebot: true
     sponsors: [38633292]
+    photo_tags: true
     rank_by: judged
     default_view: photos
     friendless: true
@@ -350,6 +358,7 @@ tags:
       Ride your bike to find the word of the day, photograph it, tag your ride <code>#scavhunt</code>
       and add the photo to the ride in Strava. If you have multiple photos, tag just one of them
       with <code>#scavhunt</code> in the photo description.
+    photo_tags: true
     rank_by: days
     default_view: photos
     # discord: 1455974154137239787
@@ -364,6 +373,7 @@ tags:
     discord: 1580975161547686101
     freezebot: true
     sponsors: [11555517]
+    photo_tags: true
     rank_by: days
 
   - tag: singlespeed
@@ -447,6 +457,7 @@ tags:
       Post a picture taken while on a bike ride of new transportation infrastructure under construction.
       Tag your ride with with <code>#UnderCon</code>.
     # discord: 1448069690436878568
+    photo_tags: true
     rank_by: rides
     default_view: photos
 
