@@ -17,7 +17,7 @@ exclude = ["apps/freezebot"]
 dev = [
     "autoflake==2.4.0",
     "bandit[sarif]==1.9.4",
-    "black==26.10.1",
+    "black==26.12.0",
     "djlint==1.54.2",
     "fawltydeps==0.20.0",
     "flake8==7.5.0",
