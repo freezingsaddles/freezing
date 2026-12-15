@@ -499,6 +499,16 @@
             </ul>
         </li>
     </ul>
+    {% if not "friend" in request.args %}
+        <div class="alert alert-info">
+            <strong>Registering is no guarantee you'll be placed on a team.</strong>
+            If you don't ride at the start of the year, you won't be placed on a team.
+            Some late registrants always wind up on the waitlist—if we don't have
+            enough captains or we can't form equal teams. Don't worry, most people on
+            the waitlist wind up on a team before the season is out. Just remember
+            to keep riding.
+        </div>
+    {% endif %}
     <a class="btn btn-primary btn-lg me-auto mb-1 px-5" href="/">Done</a>
 {% endif %}
 </div>
