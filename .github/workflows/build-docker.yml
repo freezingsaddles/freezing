@@ -34,6 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,16 +44,25 @@ jobs:
           if [ -x "apps/${{ inputs.app }}/bin/freeze.sh" ]; then
             (cd "apps/${{ inputs.app }}" && bin/freeze.sh)
           fi
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v3
+      # Anonymous pulls from Docker Hub share a rate limit with every other
+      # job on the runner's IP. Logging in, where the secrets reach the
+      # caller, gives these pulls a limit of their own.
       - name: Login to Docker Hub
-        if: ${{ inputs.push }}
+        if: ${{ env.DOCKERHUB_USERNAME != '' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v3
+        with:
+          # BuildKit itself and each FROM come from Google's mirror of Docker
+          # Hub, which does not rate-limit anonymous pulls, falling back to
+          # Docker Hub for anything it lacks.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
       - name: Build and maybe push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v6
         with:

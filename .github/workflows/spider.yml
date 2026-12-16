@@ -16,7 +16,7 @@ jobs:
 
     services:
       mysql:
-        image: mysql:8
+        image: mirror.gcr.io/library/mysql:8
         env:
           MYSQL_ROOT_PASSWORD: test
           MYSQL_DATABASE: freezing
@@ -30,6 +30,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The build uses these local copies rather than pulling from Docker Hub.
+      - name: Pull base images from the mirror
+        run: |
+          for image in $(awk '/^FROM/ {print $2}' apps/web/Dockerfile | sort -u); do
+            docker pull "mirror.gcr.io/library/$image"
+            docker tag "mirror.gcr.io/library/$image" "$image"
+          done
 
       - name: Build the web image
         run: docker build -f apps/web/Dockerfile -t freezing-web:ci .
