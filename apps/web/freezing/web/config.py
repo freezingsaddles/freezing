@@ -58,6 +58,15 @@ class Config:
         "LEADERBOARDS_DIR", default=os.path.join(_basedir, "leaderboards")
     )
     MAIN_TEAM: int = env("MAIN_TEAM", cast=int)
+    # The home page advertises the store, and /merch redirects to it, until
+    # the end date; unset, neither does. Without an end date the store stays
+    # open. Make the end date the last second of the last day.
+    MERCH_STORE_URL: str = env("MERCH_STORE_URL", default="")
+    MERCH_STORE_END_DATE: datetime | None = env(
+        "MERCH_STORE_END_DATE",
+        default="",
+        postprocessor=lambda val: parse_instant(val) if val else None,
+    )
     OBSERVER_TEAMS: list[int] = env(
         "OBSERVER_TEAMS", cast=list, subcast=int, default=[]
     )
