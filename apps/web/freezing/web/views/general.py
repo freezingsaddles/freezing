@@ -453,6 +453,11 @@ def discord():
     return render_template("discord.html") if session.get("athlete_id") else join()
 
 
+@blueprint.route("/merch")
+def merch():
+    return redirect("https://custom.athlosports.com/collections/freezing-saddles")
+
+
 @blueprint.route("/logout")
 def logout():
     session.clear()
