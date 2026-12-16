@@ -55,7 +55,7 @@
     width: 100%;
     height: auto;
     border-radius: var(--bs-border-radius);
-    border-top-right-radius: var(--bs-border-radius);
+    border: 1px solid #ced4da;
   }
 
   .alert .btn-close {
@@ -103,7 +103,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    #map, #zipmap {
+    #map, #zipmap, #merch img {
       border-color: #495057;
     }
 
@@ -208,50 +208,41 @@
     {% endif %}
     <div class="{{ 'd-grid grid-xl-2 grid-gap-3 grid-gap-lg-4' if zip_points }}">
         <div class="d-flex flex-column gap-3 gap-lg-4">
-            {% if show_registration %}
+            {% if show_registration and registered %}
+                <div class="alert alert-info mb-0 text-center">
+                    <div class="fw-bold">Congratulations! You are registered for this year's competition.</div>
+                    <div class="mt-2">
+                        You are registered as a <em>{{ registered_as }}</em>. To change your registration please
+                        <a href="{{ registration_site }}contact-form/"
+                           class="hover-underline"
+                           target="_blank"
+                           rel="noreferrer">contact us</a>.
+                    </div>
+                    <div class="mt-2">
+                        A total of <strong>{{ registered_count }}</strong>
+                        contestant{{ registered_count|ess }} and <strong>{{ friend_count }}</strong>
+                        friend{{ friend_count|ess }} have registered.
+                    </div>
+                    <div class="mt-2">
+                        Not everyone who registers will make it onto a team. Sometimes we're short on captains, or
+                        can't form equal teams. Please bear with us as we do our best.
+                    </div>
+                </div>
+            {% elif show_registration %}
+                {% if g.logged_in %}
+                    <div class="alert alert-warning mb-0 fw-bold">
+                        Uh oh! You are not yet registered for this year's competition.
+                    </div>
+                {% endif %}
                 <div id="sect-reg" class="card bg-light p-3 px-lg-4 text-center">
                     <h4>{{ end_date.year }} Registration is Now Open!</h4>
-                    {% if registered and out_of_main_club %}
-                        <div class="alert alert-warning mt-3 mb-2">
-                            <div class="fw-bold">Uh oh! You are registered, but not in the Freezing Saddles Strava club.</div>
-                            <div class="mt-2">
-                                You must be in the club to take part. Open
-                                <a href="{{ main_club_url }}"
-                                   class="hover-underline"
-                                   target="_blank"
-                                   rel="noreferrer">the club on Strava</a>
-                                and choose <strong>Join Club</strong>, then come back here.
-                            </div>
-                        </div>
-                    {% elif registered %}
-                        <div class="alert alert-info mt-3 mb-2">
-                            <div class="fw-bold">Congratulations! You are registered for this year's competition.</div>
-                            <div class="mt-2">
-                                You are registered as a <em>{{ registered_as }}</em>. To change your registration please
-                                <a href="{{ registration_site }}contact-form/"
-                                   class="hover-underline"
-                                   target="_blank"
-                                   rel="noreferrer">contact us</a>.
-                            </div>
-                            <div class="mt-2">
-                                Not everyone who registers will make it onto a team. Sometimes we're short on captains, or
-                                can't form equal teams. Please bear with us as we do our best.
-                            </div>
-                        </div>
-                    {% else %}
-                        {% if g.logged_in %}
-                            <div class="alert alert-warning mt-3 fw-bold">
-                                Uh oh! You are not yet registered for this year's competition.
-                            </div>
-                        {% endif %}
-                        <a class="btn btn-primary register-btn mx-auto mt-3 mb-3"
-                           href="/register">
-                            <div>Register Now</div>
-                        </a>
-                        <div class="text-muted mt-2">
-                            You have until December 24<sup>th</sup> to <a href="/register">register</a> for this year's competition!
-                        </div>
-                    {% endif %}
+                    <a class="btn btn-primary register-btn mx-auto mt-3 mb-3"
+                       href="/register">
+                        <div>Register Now</div>
+                    </a>
+                    <div class="text-muted mt-2">
+                        You have until December 24<sup>th</sup> to <a href="/register">register</a> for this year's competition!
+                    </div>
                 </div>
             {% elif winter_is_coming %}
                 <div class="card bg-light p-3 px-lg-4 text-center">
@@ -276,6 +267,19 @@
                     <span class="sprout">🌱</span>
                 </div>
             {% endif %}
+            {% if registered and out_of_main_club and not bafs_is_over %}
+                <div class="alert alert-warning py-2 mb-0">
+                    <div class="fw-bold">Uh oh! You are registered, but not in the Freezing Saddles Strava club.</div>
+                    <div class="mt-2">
+                        You must be in the club to take part. Open
+                        <a href="{{ main_club_url }}"
+                           class="hover-underline"
+                           target="_blank"
+                           rel="noreferrer">the club on Strava</a>
+                        and choose <strong>Join Club</strong>, then come back here.
+                    </div>
+                </div>
+            {% endif %}
             {% if g.logged_in and yourself.unauthorized and not bafs_is_over %}
                 <div class="py-2 alert alert-warning mb-0 text-center">
                     <strong>Your Strava authorization has expired and we can't read your rides!</strong>
@@ -290,27 +294,24 @@
                     and leave that box ticked.
                 </div>
             {% endif %}
-            {% if not bafs_is_live %}
+            {% if not bafs_is_live and not registered %}
                 <div class="alert alert-info mb-0">
                     The shiny new Freezing Saddles competition for the upcoming winter hasn't
-                    started yet, but <strong>{{ registered_count }}</strong>
+                    yet started yet, but already <strong>{{ registered_count }}</strong>
                     contestant{{ registered_count|ess }} and <strong>{{ friend_count }}</strong>
-                    friend{{ friend_count|ess }} have already registered.
-                    In the meantime, there are still bike rides going on, you should go for a ride.
+                    friend{{ friend_count|ess }} have registered.
                 </div>
-            {% else %}
-                {% if yourself.missed_today %}
-                    {% if yourself.missed_yesterday %}
-                        <div class="py-2 alert alert-danger mb-0 text-center">
-                            <strong>You didn't ride yesterday!</strong> If you can, it's important to ride every
-                            day. Even just <a style="color: inherit"
-                                              href="/leaderboard/indiv_sleaze">one mile</a> will help your team!
-                        </div>
-                    {% elif yourself.hour >= 12 %}
-                        <div class="py-2 alert alert-info mb-0 text-center">
-                            <strong>You haven't ridden yet today!</strong> It's a beautiful {{ "day" if 20 > yourself.hour else "night" }} to go for a ride.
-                        </div>
-                    {% endif %}
+            {% elif bafs_is_live and yourself.missed_today %}
+                {% if yourself.missed_yesterday %}
+                    <div class="py-2 alert alert-danger mb-0 text-center">
+                        <strong>You didn't ride yesterday!</strong> If you can, it's important to ride every
+                        day. Even just <a style="color: inherit"
+                                          href="/leaderboard/indiv_sleaze">one mile</a> will help your team!
+                    </div>
+                {% elif yourself.hour >= 12 %}
+                    <div class="py-2 alert alert-info mb-0 text-center">
+                        <strong>You haven't ridden yet today!</strong> It's a beautiful {{ "day" if 20 > yourself.hour else "night" }} to go for a ride.
+                    </div>
                 {% endif %}
             {% endif %}
             {% if merch_store_url %}
@@ -320,9 +321,9 @@
                     </a>
                     <div class="text-center pt-2">
                         {% if merch_store_end %}
-                            Freezing Saddles merch store open through {{ merch_store_end.strftime("%B") }} {{ merch_store_end.day }}{{ merch_store_end.day|ord }}!
+                            The Freezing Saddles merch store is open through {{ merch_store_end.strftime("%B") }} {{ merch_store_end.day }}{{ merch_store_end.day|ord }}!
                         {% else %}
-                            The Freezing Saddles merch store is now open!
+                            The Freezing Saddles merch store is currently open!
                         {% endif %}
                     </div>
                 </div>
