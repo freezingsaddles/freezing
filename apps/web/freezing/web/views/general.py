@@ -238,6 +238,9 @@ def index():
     return render_template(
         "index.html",
         show_registration=registration_open,
+        merch_store_url=config.MERCH_STORE_URL if _merch_store_open() else None,
+        merch_store_end=config.MERCH_STORE_END_DATE
+        and config.MERCH_STORE_END_DATE.astimezone(config.TIMEZONE),
         registered=athlete_registered,
         registered_as=_registered_as(athlete),
         out_of_main_club=registration_open
@@ -453,9 +456,18 @@ def discord():
     return render_template("discord.html") if session.get("athlete_id") else join()
 
 
+def _merch_store_open() -> bool:
+    return bool(config.MERCH_STORE_URL) and (
+        config.MERCH_STORE_END_DATE is None
+        or datetime.now(config.TIMEZONE) <= config.MERCH_STORE_END_DATE
+    )
+
+
 @blueprint.route("/merch")
 def merch():
-    return redirect("https://custom.athlosports.com/collections/freezing-saddles")
+    if _merch_store_open():
+        return redirect(config.MERCH_STORE_URL)
+    return redirect(url_for(".index"))
 
 
 @blueprint.route("/logout")
