@@ -79,9 +79,9 @@ prizes:
   - url: /pointless/hashtag/goldenspike
     category: hidden
   - url: /pointless/hashtag/groupridegroupie
-    category: hidden
+    category: active
   - url: /pointless/hashtag/grouprideguru
-    category: hidden
+    category: active
   - url: /pointless/segment/37893544
     category: active
   - url: /pointless/generic/alaska
@@ -162,6 +162,8 @@ prizes:
     category: hidden
   - url: /pointless/generic/avgdist
     category: unsponsored
+  - url: /pointless/hashtag/selfie
+    category: active
   - url: /pointless/hashtag/singlespeed
     category: active
   - url: /pointless/hashtag/socks

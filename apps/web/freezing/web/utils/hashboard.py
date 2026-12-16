@@ -17,6 +17,7 @@ class HashtagBoardTag(BaseMessage):
     banned: list[int] | None = None  # banned for prior win
     discord: int | None = None
     freezebot: bool | None = None  # post tagged photos to the discord channel
+    photo_tags: bool | None = None  # a tag in a photo's caption counts as on the ride
     rank_by = None
     default_view = None
     extra_tab = None
@@ -36,6 +37,7 @@ class HashtagBoardTagSchema(BaseSchema):
     banned = fields.List(fields.Int())
     discord = fields.Int()
     freezebot = fields.Bool()
+    photo_tags = fields.Bool()
     rank_by = fields.Str()
     default_view = fields.Str()
     extra_tab = fields.Str()

@@ -28,7 +28,7 @@ def requires_auth(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
         if not g.logged_in:
-            logging.error("Unauthorized access.")
+            logging.info("Unauthorized access to %s", request.path)
             raise Forbidden("This page requires authentication.")
         logging.info("User is logged in! {}".format(session.get("athlete_id")))
         return f(*args, **kwargs)
