@@ -1,4 +1,4 @@
-lazy val cdkVersion        = "2.278.0"
+lazy val cdkVersion        = "2.279.0"
 lazy val constructsVersion = "10.8.1"
 
 lazy val cdk = project
@@ -17,7 +17,7 @@ lazy val cdk = project
     dependencyOverrides ++= Seq(
       "org.jsoup"                      % "jsoup"                   % "1.24.1",
       "com.fasterxml.jackson.core"     % "jackson-annotations"     % "2.23",
-      "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.23.0",
+      "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.23.1",
       "com.fasterxml.jackson.core"     % "jackson-core"            % "2.23.0",
       "com.fasterxml.jackson.core"     % "jackson-databind"        % "2.23.0",
       "tools.jackson.core"             % "jackson-core"            % "3.3.0",

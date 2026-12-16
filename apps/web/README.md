@@ -113,6 +113,7 @@ This component is designed to run as a container and should be configured with e
 * `OBSERVER_TEAMS`: Comma-separated list of team (Strava club) IDs for teams outside the main competition. Each gets its own leaderboard at `/pointless/club/<id>`; to link it from the header, add `url: /pointless/club/<id>` to `leaderboards/pointless.yml`. Riders who belong only to an observer team are left off the main leaderboards. A rider can belong to an observer team and a main competition team at the same time.
 * `START_DATE`: The beginning of the competition.
 * `END_DATE`: The end of the competition.
+* `MERCH_STORE_URL`, `MERCH_STORE_END_DATE`: The merch store, which the home page advertises and `/merch` redirects to until the end date. Unset, neither does.
 
 Changing *all* these values is not necessary for a basic development setup. However, you should ensure these items are set appropriately:
 
