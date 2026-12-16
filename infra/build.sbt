@@ -42,8 +42,8 @@ lazy val registration = (project in file("."))
     // Patched versions of vulnerable transitive dependencies of the Scala tools: scaladoc
     // brings Jackson and jsoup, the REPL brings jline. None of them reach the jar.
     dependencyOverrides ++= Seq(
-      "com.fasterxml.jackson.core" % "jackson-core"       % "2.23.0",
-      "com.fasterxml.jackson.core" % "jackson-databind"   % "2.23.0",
+      "com.fasterxml.jackson.core" % "jackson-core"       % "2.23.1",
+      "com.fasterxml.jackson.core" % "jackson-databind"   % "2.23.1",
       "tools.jackson.core"         % "jackson-core"       % "3.3.0",
       "tools.jackson.core"         % "jackson-databind"   % "3.3.0",
       "org.jline"                  % "jline-native"       % "4.7.1",
