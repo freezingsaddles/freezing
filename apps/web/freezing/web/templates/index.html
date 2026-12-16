@@ -54,14 +54,8 @@
     display: block;
     width: 100%;
     height: auto;
-    border-top-left-radius: var(--bs-border-radius);
+    border-radius: var(--bs-border-radius);
     border-top-right-radius: var(--bs-border-radius);
-  }
-
-  #merch .card {
-    border-top: 0;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
   }
 
   .alert .btn-close {
@@ -324,7 +318,7 @@
                     <a rel="noreferrer" target="_blank" href="{{ merch_store_url }}">
                         <img src="/img/merch.avif" alt="Freezing Saddles merch" />
                     </a>
-                    <div class="card bg-light px-3 py-2">
+                    <div class="text-center pt-2">
                         {% if merch_store_end %}
                             Freezing Saddles merch store open through {{ merch_store_end.strftime("%B") }} {{ merch_store_end.day }}{{ merch_store_end.day|ord }}!
                         {% else %}
