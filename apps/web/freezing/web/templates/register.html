@@ -207,14 +207,14 @@
                 {% if team %}
                     <ul>
                         <li>
-                            Congratulations! You have {{ "successfully" if "refresh" in request.args
-                                else "already" }} joined the <strong>{{ team.name }}</strong> Strava
-                                club.
-                            </li>
-                            <li>You can now continue to the next step.</li>
-                        </ul>
-                        <a class="btn btn-primary mb-1"
-                           href="/register?step={{ 'discord' if discord_linking else 'tribes' }}">Next</a>
+                            {% set verb = "successfully" if "refresh" in request.args else "already" %}
+                            Congratulations! You have {{ verb }} joined the
+                            <strong>{{ team.name }}</strong> Strava club.
+                        </li>
+                        <li>You can now continue to the next step.</li>
+                    </ul>
+                    <a class="btn btn-primary mb-1"
+                       href="/register?step={{ 'discord' if discord_linking else 'tribes' }}">Next</a>
                 {% else %}
                     {% set club_url = "https://www.strava.com/clubs/" ~ main_team %}
                     {% set checking = "refresh" in request.args %}
@@ -315,32 +315,32 @@
                     <li>
                         Linking your Discord account tells the website who you are on Discord{{
                             ", and adds you to the Freezing Saddles Discord server" if
-                                discord_joining }}.
-                            <ul>
-                                <li>This helps us contact you, for example when teams are announced.</li>
-                            </ul>
-                        </li>
-                        <li>
-                            If you find the notifications too intrusive you can mute the server,
-                            entire sections or individual channels.
-                        </li>
-                        <li>
-                            If you don't use Discord, or would rather not link it, just skip this
-                            step. However, you will probably miss out on announcements and may not
-                            be able to participate in some games. You can always link it later from
-                            the Discord menu.
-                        </li>
-                        <li>
-                            If linking doesn't work in this browser, perhaps because you only use
-                            Discord on your phone, come back to this page,
-                            <a href="/register?step=discord">freezingsaddles.org/register?step=discord</a>,
-                            and press Skip.
-                        </li>
-                    </ul>
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <a class="btn btn-discord btn-lg mb-1 d-flex gap-2"
-                           href="{{ url_for('discord.link', next='register') }}">
-                            Link Discord {# djlint:off #}<svg
+                            discord_joining }}.
+                        <ul>
+                            <li>This helps us contact you, for example when teams are announced.</li>
+                        </ul>
+                    </li>
+                    <li>
+                        If you find the notifications too intrusive you can mute the server,
+                        entire sections or individual channels.
+                    </li>
+                    <li>
+                        If you don't use Discord, or would rather not link it, just skip this
+                        step. However, you will probably miss out on announcements and may not
+                        be able to participate in some games. You can always link it later from
+                        the Discord menu.
+                    </li>
+                    <li>
+                        If linking doesn't work in this browser, perhaps because you only use
+                        Discord on your phone, come back to this page,
+                        <a href="/register?step=discord">freezingsaddles.org/register?step=discord</a>,
+                        and press Skip.
+                    </li>
+                </ul>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <a class="btn btn-discord btn-lg mb-1 d-flex gap-2"
+                       href="{{ url_for('discord.link', next='register') }}">
+                        Link Discord {# djlint:off #}<svg
           style="width: 1.5rem"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 -28.5 256 256"
@@ -355,10 +355,10 @@
             />
           </g></svg
         >{# djlint:on #}
-                        </a>
-                        <a class="btn btn-outline-secondary mb-1"
-                           href="/register?step=tribes">Skip</a>
-                    </div>
+                    </a>
+                    <a class="btn btn-outline-secondary mb-1"
+                       href="/register?step=tribes">Skip</a>
+                </div>
             {% endif %}
         {% elif step == "tribes" %}
             <h3 class="mb-3">
