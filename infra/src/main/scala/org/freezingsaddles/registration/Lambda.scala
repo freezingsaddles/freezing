@@ -99,8 +99,9 @@ object Handler:
     else record(csvs, if email.messageId.nonEmpty then email.messageId else key, db)
   end handle
 
-  /** Every row of each attached CSV. A file that isn't the form's fails the invocation, since
-    * whoever sent it meant something by it; a row that can't be read is only noted.
+  /** Every row of each attached CSV, which is either the registration form's submissions or the
+    * team allocation. A file that is neither fails the invocation, since whoever sent it meant
+    * something by it; a row that can't be read is only noted.
     */
   private def record(
       csvs: List[Attachment],
@@ -108,20 +109,19 @@ object Handler:
       db: DataSource,
   ): Either[String, String] =
     val results = csvs.map: csv =>
-      FormCsv.parse(csv.bytes, source) match
-        case Left(reason)           => Left(s"${csv.filename}: $reason")
-        case Right((rows, skipped)) =>
-          val results = transact(db):
-            rows.flatMap: r =>
-              Registration(r.key, r.registeredAt, r.form).map(
-                Registrations.record(_, r.form.playing)
-              )
-          val counts  = (Outcome.values.map(o => s"${o.label} ${results.count(_._1 == o)}") :+
-            s"friends ${results.count(_._2)}").mkString(", ")
-          Right(
-            s"${csv.filename}: $counts" +
-              (if skipped.isEmpty then "" else s", skipped ${skipped.mkString("; ")}")
-          )
+      if AllocationCsv.matches(csv.bytes) then allocate(csv, db)
+      else
+        FormCsv.parse(csv.bytes, source) match
+          case Left(reason)           => Left(s"${csv.filename}: $reason")
+          case Right((rows, skipped)) =>
+            val results = transact(db):
+              rows.flatMap: r =>
+                Registration(r.key, r.registeredAt, r.form).map(
+                  Registrations.record(_, r.form.playing)
+                )
+            val counts  = (Outcome.values.map(o => s"${o.label} ${results.count(_._1 == o)}") :+
+              s"friends ${results.count(_._2)}").mkString(", ")
+            Right(s"${csv.filename}: $counts${skips(skipped)}")
     val errors  = results.collect:
       case Left(e) => e
     if errors.nonEmpty then Left(errors.mkString("; "))
@@ -133,6 +133,21 @@ object Handler:
           .mkString("; ")
       )
   end record
+
+  /** The allocation replaces the one before, so a sheet with no rider in it is refused rather than
+    * taken to mean that no one is on a team.
+    */
+  private def allocate(csv: Attachment, db: DataSource): Either[String, String] =
+    AllocationCsv.parse(csv.bytes) match
+      case Left(reason)           => Left(s"${csv.filename}: $reason")
+      case Right((Nil, skipped))  =>
+        Left(s"${csv.filename}: no rider allocated${skips(skipped)}")
+      case Right((rows, skipped)) =>
+        val done = transact(db)(Allocations.replace(rows))
+        Right(s"${csv.filename}: ${done.summary}${skips(skipped)}")
+
+  private def skips(skipped: List[String]): String =
+    if skipped.isEmpty then "" else s", skipped ${skipped.mkString("; ")}"
 end Handler
 
 /** Parses a saved .eml and prints what would be stored; no AWS, no database. */
@@ -145,10 +160,18 @@ end Handler
     case Nil  => println("no CSV attached")
     case csvs =>
       csvs.foreach: csv =>
-        FormCsv.parse(csv.bytes, email.messageId) match
-          case Left(err)              => println(s"${csv.filename}: not the form's submissions: $err")
-          case Right((rows, skipped)) =>
-            rows.foreach(println)
-            skipped.foreach(println)
+        if AllocationCsv.matches(csv.bytes) then
+          AllocationCsv.parse(csv.bytes) match
+            case Left(err)              => println(s"${csv.filename}: not an allocation: $err")
+            case Right((rows, skipped)) =>
+              rows.foreach(println)
+              skipped.foreach(println)
+        else
+          FormCsv.parse(csv.bytes, email.messageId) match
+            case Left(err)              =>
+              println(s"${csv.filename}: not the form's submissions: $err")
+            case Right((rows, skipped)) =>
+              rows.foreach(println)
+              skipped.foreach(println)
   end match
 end preview

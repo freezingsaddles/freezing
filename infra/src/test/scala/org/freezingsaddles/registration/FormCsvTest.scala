@@ -17,6 +17,27 @@ class CsvTest extends munit.FunSuite:
 end CsvTest
 
 object FormCsvTest:
+  def mail(filename: String, contentType: String, body: String): Array[Byte] =
+    val encoded = Base64.getMimeEncoder.encodeToString(body.getBytes(UTF_8))
+    s"""Subject: registrations so far open-sesame
+       |Message-Id: <backfill@example.com>
+       |MIME-Version: 1.0
+       |Content-Type: multipart/mixed; boundary="b"
+       |
+       |--b
+       |Content-Type: text/plain
+       |
+       |Attached.
+       |--b
+       |Content-Type: $contentType; name="$filename"
+       |Content-Disposition: attachment; filename="$filename"
+       |Content-Transfer-Encoding: base64
+       |
+       |$encoded
+       |--b--
+       |""".stripMargin.replace("\n", "\r\n").getBytes(UTF_8)
+  end mail
+
   val header   =
     "\"#\",\"Date Submitted\",\"Started in the right place?\",\"First Name\",\"Last Name\"," +
       "\"Zip Code\",\"E-mail\",\"Opt in to e-mails?\",\"Strava user ID\"," +
@@ -119,27 +140,6 @@ class FormCsvHandlerTest extends munit.FunSuite:
   private val ds = TestDb("backfill")
 
   override def beforeEach(context: BeforeEach): Unit = TestDb.clear(ds)
-
-  private def mail(filename: String, contentType: String, body: String): Array[Byte] =
-    val encoded = Base64.getMimeEncoder.encodeToString(body.getBytes(UTF_8))
-    s"""Subject: registrations so far open-sesame
-       |Message-Id: <backfill@example.com>
-       |MIME-Version: 1.0
-       |Content-Type: multipart/mixed; boundary="b"
-       |
-       |--b
-       |Content-Type: text/plain
-       |
-       |Attached.
-       |--b
-       |Content-Type: $contentType; name="$filename"
-       |Content-Disposition: attachment; filename="$filename"
-       |Content-Transfer-Encoding: base64
-       |
-       |$encoded
-       |--b--
-       |""".stripMargin.replace("\n", "\r\n").getBytes(UTF_8)
-  end mail
 
   private def aws(bytes: Array[Byte]) = new Aws:
     def readObject(bucket: String, key: String): Array[Byte] = bytes

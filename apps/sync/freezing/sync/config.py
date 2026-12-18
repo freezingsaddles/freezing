@@ -33,7 +33,6 @@ class Config:
         "VISUAL_CROSSING_CACHE_DIR", default="/data/cache/weather"
     )
 
-    COMPETITION_TEAMS = env("TEAMS", cast=list, subcast=int, default=[])
     OBSERVER_TEAMS = env("OBSERVER_TEAMS", cast=list, subcast=int, default=[])
     MAIN_TEAM = env("MAIN_TEAM", cast=int, default=0)
 

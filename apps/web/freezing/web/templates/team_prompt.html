@@ -1,0 +1,34 @@
+{% set prompt = g.team_prompt %}
+{% set captains = prompt.captains|join(" and ") %}
+<div class="alert alert-warning text-center">
+    {% if prompt.captain %}
+        <div class="fw-bold fs-5">You're the captain of Team #{{ prompt.number }}!</div>
+        <div class="mt-2">
+            {% if captains %}You're captaining with {{ captains }}.{% endif %}
+            Please create your team's club on Strava and link it here, so your riders can join it.
+        </div>
+        <a class="btn btn-primary mt-2"
+           href="{{ url_for("user.team") }}">Link your team's club</a>
+    {% else %}
+        <div class="fw-bold fs-5">You're on Team #{{ prompt.number }}!</div>
+        <div class="mt-2">
+            {% if captains %}
+                Your captain{{ "s are" if prompt.captains|length > 1 else " is" }} {{ captains }}.
+            {% endif %}
+            {% if prompt.club %}
+                Please join your team's club on Strava,
+                <a href="https://www.strava.com/clubs/{{ prompt.club.id }}"
+                   target="_blank"
+                   rel="noreferrer">{{ prompt.club.name }}</a>.
+            {% else %}
+                Your team's club on Strava isn't set up yet. Please check back soon.
+            {% endif %}
+        </div>
+        {% if prompt.club %}
+            <a class="btn btn-primary mt-2"
+               href="https://www.strava.com/clubs/{{ prompt.club.id }}"
+               target="_blank"
+               rel="noreferrer">Join on Strava</a>
+        {% endif %}
+    {% endif %}
+</div>

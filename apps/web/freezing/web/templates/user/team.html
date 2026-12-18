@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}
+    Team #{{ number }}
+{% endblock %}
+{% block content %}
+    <h1>Team #{{ number }}</h1>
+    {% if linked %}
+        <p>
+            Your team's club is
+            <a href="https://www.strava.com/clubs/{{ linked.id }}"
+               target="_blank"
+               rel="noreferrer">{{ linked.name }}</a>.
+            Your riders are asked to join it when they visit this site. To use a different club,
+            choose it below.
+        </p>
+    {% else %}
+        <p>
+            You're a captain! Please
+            <a href="https://www.strava.com/clubs/new"
+               target="_blank"
+               rel="noreferrer">create a club on Strava</a>
+            for your team, then come back here and choose it below. Once you have, your riders are
+            asked to join it when they visit this site.
+        </p>
+    {% endif %}
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    {% if clubs %}
+        <form method="post">
+            <div class="list-group mb-3">
+                {% for club in clubs %}
+                    <label class="list-group-item d-flex align-items-center gap-2">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="club"
+                               value="{{ club.id }}"
+                               {{ "checked" if linked and linked.id == club.id }} />
+                        {{ club.name }}
+                    </label>
+                {% endfor %}
+            </div>
+            <button type="submit"
+                    class="btn btn-primary">This is my team's club</button>
+        </form>
+    {% elif not error %}
+        <p>We can't see any clubs of yours on Strava yet. Once you've made one, reload this page.</p>
+    {% endif %}
+{% endblock %}

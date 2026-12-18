@@ -1,0 +1,122 @@
+"""
+The team allocation, and the clubs its captains link to it.
+
+The allocation spreadsheet says who is on which numbered team and who
+captains it; the registration receiver in infra/ stores it. A team's club
+exists only once its captain makes it on Strava and links it here, which
+numbers the club's row in ``teams``. The numbered clubs are the competition's
+teams, and from then on membership of them, not the allocation, says who is
+on which: riders moved between teams after the start change clubs, and the
+spreadsheet is not sent again.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from sqlalchemy.orm import Session
+
+from freezing.model.orm import Athlete, Team, TeamAllocation
+
+
+def competition_teams(session: Session) -> list[int]:
+    """Club ids of the competition's teams: the clubs captains have linked."""
+    return [
+        id_ for (id_,) in session.query(Team.id).filter(Team.number.isnot(None)).all()
+    ]
+
+
+class LinkError(ValueError):
+    """The club can't be this team's."""
+
+
+def link_club(
+    session: Session,
+    number: int,
+    club,
+    *,
+    observer_teams: Iterable[int] = (),
+    main_team: int | None = None,
+) -> Team:
+    """
+    Make the club team ``number``'s, in place of any club linked before.
+
+    :param club: The Strava club, as ``stravalib`` lists the captain's clubs.
+    :raise LinkError: for the main club, an observer club, or a club another
+        team has linked.
+    """
+    if club.id == main_team or club.id in set(observer_teams):
+        raise LinkError(f"{club.name} is not a competition team's club")
+    team = session.get(Team, club.id)
+    if team is not None and team.number not in (None, number):
+        raise LinkError(f"{club.name} is already Team #{team.number}'s club")
+    for old in session.query(Team).filter(Team.number == number).all():
+        if old.id != club.id:
+            old.number = None
+    # The old club gives up the number before the new one takes it.
+    session.flush()
+    if team is None:
+        team = Team(id=club.id)
+        session.add(team)
+    team.name = club.name
+    team.cover_photo = getattr(club, "cover_photo", None)
+    team.profile_photo = getattr(club, "profile", None)
+    team.leaderboard_exclude = False
+    team.number = number
+    return team
+
+
+@dataclass
+class TeamPrompt:
+    """What an allocated rider not yet on a competition team is asked to do."""
+
+    number: int
+    # Whether this rider is to make and link the team's club.
+    captain: bool
+    # The team's other captains, by name.
+    captains: list[str]
+    # The team's club, once a captain has linked one.
+    club: Team | None
+
+
+def on_a_team(athlete: Athlete) -> bool:
+    """Say whether the athlete is in any competition team's club, as last seen."""
+    clubs = [athlete.team, *athlete.clubs]
+    return any(club is not None and club.number is not None for club in clubs)
+
+
+def team_prompt(session: Session, athlete: Athlete | None) -> TeamPrompt | None:
+    """
+    Say what the allocation asks of the athlete, if anything.
+
+    Nothing for someone already in a competition team's club, whichever it
+    is, or for someone the allocation leaves out. A captain whose team has a
+    club is asked to join it, like everyone else.
+    """
+    if athlete is None or athlete.allocation is None or on_a_team(athlete):
+        return None
+    allocation = athlete.allocation
+    club = session.query(Team).filter(Team.number == allocation.team_number).first()
+    captains = (
+        session.query(Athlete)
+        .join(TeamAllocation, TeamAllocation.athlete_id == Athlete.id)
+        .filter(TeamAllocation.team_number == allocation.team_number)
+        .filter(TeamAllocation.captain)
+        .filter(Athlete.id != athlete.id)
+        .order_by(Athlete.id)
+        .all()
+    )
+    return TeamPrompt(
+        number=allocation.team_number,
+        captain=allocation.captain and club is None,
+        captains=[short_name(c) for c in captains],
+        club=club,
+    )
+
+
+def short_name(athlete: Athlete) -> str:
+    """First name and last initial, from the registration when there is one."""
+    registration = athlete.registration
+    if registration and registration.first_name.strip():
+        last = registration.last_name.strip()
+        return f"{registration.first_name.strip()} {last[:1]}".strip()
+    return athlete.display_name or athlete.name

@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -925,10 +925,14 @@ version = "0.1.0"
 source = { editable = "packages/common" }
 dependencies = [
     { name = "freezing-model" },
+    { name = "sqlalchemy" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "freezing-model", editable = "packages/model" }]
+requires-dist = [
+    { name = "freezing-model", editable = "packages/model" },
+    { name = "sqlalchemy", specifier = ">=2.0,<3" },
+]
 
 [[package]]
 name = "freezing-model"

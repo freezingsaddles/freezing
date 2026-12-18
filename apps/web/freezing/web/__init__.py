@@ -19,6 +19,7 @@ import yaml
 from flask import Flask, g, session, url_for
 from marshmallow import fields
 
+from freezing.common import allocation
 from freezing.model import init_model, meta
 from freezing.model.msg import BaseMessage, BaseSchema
 from freezing.model.orm import Athlete, Team
@@ -107,12 +108,20 @@ def set_no_team_global():
         config.REGISTRATION_DATE is not None and config.REGISTRATION_DATE <= now_tz
     )
 
+    g.competition_teams = allocation.competition_teams(meta.scoped_session())
+    # The allocation's banner says it better, to the riders it names.
+    g.team_prompt = allocation.team_prompt(meta.scoped_session(), g.athlete)
     unassigned = (
         g.athlete is None
         or g.athlete.team is None
         or g.athlete.team.leaderboard_exclude
     )
-    g.no_team = total_days <= 31 and unassigned and config.COMPETITION_TEAMS
+    g.no_team = (
+        total_days <= 31
+        and unassigned
+        and bool(g.competition_teams)
+        and g.team_prompt is None
+    )
 
 
 @app.before_request

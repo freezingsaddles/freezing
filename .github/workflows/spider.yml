@@ -51,14 +51,14 @@ jobs:
             -e START_DATE=2026-01-01T00:00:00+00:00 \
             -e END_DATE=2026-12-31T23:59:59+00:00 \
             -e SECRET_KEY=ci -e STRAVA_CLIENT_ID=0 -e STRAVA_CLIENT_SECRET=none \
-            -e TEAMS= -e MAIN_TEAM=0 -e JSON_CACHE_DIR=/tmp/cache \
+            -e MAIN_TEAM=0 -e JSON_CACHE_DIR=/tmp/cache \
             --entrypoint python freezing-web:ci \
             -c 'import os, freezing.model as m; m.init_model(os.environ["SQLALCHEMY_URL"])'
         env:
           SQLALCHEMY_URL: >-
             mysql+pymysql://root:test@127.0.0.1:3306/freezing?charset=utf8mb4&binary_prefix=true
 
-      # Writes START_DATE, END_DATE, TEAMS and MAIN_TEAM to the environment,
+      # Writes START_DATE, END_DATE and MAIN_TEAM to the environment,
       # having moved the fixture's dates so the competition is open today.
       - name: Load the fixture
         run: apps/web/test/load-fixture.sh
@@ -68,7 +68,7 @@ jobs:
           docker run -d --name web --network host \
             -e SQLALCHEMY_URL="$SQLALCHEMY_URL" \
             -e START_DATE="$START_DATE" -e END_DATE="$END_DATE" \
-            -e TEAMS="$TEAMS" -e MAIN_TEAM="$MAIN_TEAM" \
+            -e MAIN_TEAM="$MAIN_TEAM" \
             -e SECRET_KEY=ci -e STRAVA_CLIENT_ID=0 -e STRAVA_CLIENT_SECRET=none \
             -e JSON_CACHE_DIR=/tmp/cache -e ENVIRONMENT=ci \
             freezing-web:ci
