@@ -4,7 +4,7 @@ import time
 
 from stravalib import Client
 
-from freezing.common import athletes, teams
+from freezing.common import allocation, athletes, teams
 from freezing.model import meta
 from freezing.web import config
 
@@ -30,12 +30,13 @@ def register_athlete_team(strava_athlete, athlete_model):
     Update db with configured team that matches the athlete's teams.
 
     Thin binding of :func:`freezing.common.teams.register_athlete_team` to this
-    app's configuration; see that function for the rules and exceptions.
+    app's configuration and the clubs captains have linked; see that function
+    for the rules and exceptions.
     """
     return teams.register_athlete_team(
         strava_athlete,
         athlete_model,
-        competition_teams=config.COMPETITION_TEAMS,
+        competition_teams=allocation.competition_teams(meta.scoped_session()),
         observer_teams=config.OBSERVER_TEAMS,
         main_team=config.MAIN_TEAM,
     )

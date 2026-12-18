@@ -43,6 +43,23 @@ Two sbt builds, Scala 3:
    sets `athletes.registered`; the latest sets `athletes.friend`, true when
    they answered "Gonna play?" with anything but yes, false otherwise.
 
+## The team allocation
+
+The team allocation is mailed in the same way, as a CSV attached to a message
+with the subject secret in its subject. It is told apart from the form's
+submissions by its header, which has `Team`, `Strava ID` and `Captain` columns
+(any others, such as name and e-mail, are ignored):
+
+    Team,Strava ID,Name,Email,Captain
+    1,81407352,Ann Rider,ann@example.com,Yes
+    1,12548680,Bo Spoke,bo@example.com,
+
+It replaces the whole of `team_allocations`: each sheet is the allocation as it
+stands. A Strava id no athlete has is left out and named in the log line, as is
+a row with no team number; a sheet with no rider in it fails rather than empty
+the table. The web app does the rest; see [apps/web](../apps/web/README.md).
+Swaps once the teams are live are made in Strava, not by mailing the sheet again.
+
 ## Backfilling from an export
 
 Registrations that arrived while no email reached the receiver can be mailed

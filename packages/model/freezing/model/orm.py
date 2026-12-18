@@ -70,6 +70,9 @@ class Team(StravaEntity):
     leaderboard_exclude = Column(Boolean, nullable=False, default=False)
     cover_photo = Column(String(255), nullable=True)
     profile_photo = Column(String(255), nullable=True)
+    # The allocation's number for this club, set when a captain links it. The
+    # numbered clubs are the competition's teams.
+    number = Column(Integer, nullable=True, unique=True)
 
 
 class Athlete(StravaEntity):
@@ -154,6 +157,34 @@ class Registration(Base):
 
     athlete: Mapped["Athlete"] = orm.relationship(
         "Athlete", backref=orm.backref("registration", uselist=False)
+    )
+
+
+class TeamAllocation(Base):
+    """Each rider's place in the team allocation.
+
+    Written by the registration receiver in infra/ from the allocation
+    spreadsheet mailed to it, which replaces every row each time. A team's
+    club is unknown until its captain links one; see ``Team.number``.
+    """
+
+    __tablename__ = "team_allocations"
+    __table_args__ = {
+        "mysql_engine": "InnoDB",
+        "mysql_charset": "utf8mb4",
+    }
+
+    athlete_id = Column(
+        BigInteger,
+        ForeignKey("athletes.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    team_number = Column(Integer, nullable=False, index=True)
+    captain = Column(Boolean, nullable=False, default=False, server_default="0")
+
+    athlete: Mapped["Athlete"] = orm.relationship(
+        "Athlete", backref=orm.backref("allocation", uselist=False)
     )
 
 

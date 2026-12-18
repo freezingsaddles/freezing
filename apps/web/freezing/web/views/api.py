@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, jsonify, make_response, request, session
+from flask import Blueprint, abort, g, jsonify, make_response, request, session
 from sqlalchemy import bindparam, func, text
 from werkzeug.utils import secure_filename
 
@@ -106,7 +106,7 @@ def stats_general():
     snow_hours = int(snow_res._mapping["moving_time"]) / 3600
 
     return jsonify(
-        team_count=len(config.COMPETITION_TEAMS),
+        team_count=len(g.competition_teams),
         contestant_count=contestant_count,
         total_rides=total_rides,
         total_hours=total_hours,

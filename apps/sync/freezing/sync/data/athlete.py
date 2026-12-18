@@ -4,7 +4,7 @@ from sqlalchemy import or_
 from stravalib import model as sm
 from stravalib.exc import AccessUnauthorized
 
-from freezing.common import athletes, teams
+from freezing.common import allocation, athletes, teams
 from freezing.model import meta
 from freezing.model.orm import Athlete, Team
 from freezing.sync.config import config
@@ -136,14 +136,14 @@ class AthleteSync(BaseSync):
         """Update db with configured team that matches the athlete's teams.
 
         Thin binding of :func:`freezing.common.teams.register_athlete_team` to
-        this app's configuration; see that function for the rules and
+        this app's configuration and the clubs captains have linked; see that function for the rules and
         exceptions. Commits the session either way.
         """
         try:
             return teams.register_athlete_team(
                 strava_athlete,
                 athlete_model,
-                competition_teams=config.COMPETITION_TEAMS,
+                competition_teams=allocation.competition_teams(meta.scoped_session()),
                 observer_teams=config.OBSERVER_TEAMS,
                 main_team=config.MAIN_TEAM,
                 logger=self.logger,

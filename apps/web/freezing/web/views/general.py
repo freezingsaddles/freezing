@@ -23,7 +23,7 @@ from sqlalchemy import text
 from stravalib import Client
 from stravalib.exc import Fault
 
-from freezing.common import teams
+from freezing.common import allocation, teams
 from freezing.common.seasons import (
     JUNE_SOLSTICE,
     SEPTEMBER_EQUINOX,
@@ -228,6 +228,10 @@ def index():
     athlete_id = session.get("athlete_id")
     yourself = _rider_stats(athlete_id) if athlete_id else _non_rider_stats()
     athlete = meta.scoped_session().get(Athlete, athlete_id) if athlete_id else None
+    # Asked to join their team's club, they may have done it since Strava last said.
+    if g.team_prompt and g.team_prompt.club and athlete.refresh_token is not None:
+        _refresh_team(athlete)
+        g.team_prompt = allocation.team_prompt(meta.scoped_session(), athlete)
 
     registration_open = (
         config.REGISTRATION_DATE is not None
@@ -252,7 +256,7 @@ def index():
         spring_is_over=post_summer_solstice,
         winter_is_coming=post_autumnal_equinox,
         next_winter_ends=last_full_day_of_winter(now_tz.year + 1, config.TIMEZONE),
-        team_count=len(config.COMPETITION_TEAMS),
+        team_count=len(g.competition_teams),
         contestant_count=contestant_count,
         registered_count=int(registered["contestants"]),
         zip_points=None if after_competition_start else registered_points(),
@@ -336,18 +340,11 @@ def _trending_tags():
 
 # Get non-rider stats
 def _non_rider_stats():
-    start = config.START_DATE.date()
     now_tz = datetime.now(config.TIMEZONE)
-    today = min(now_tz, config.END_DATE).date()
-    total_days = 1 + (today - start).days
     after_competition_start = now_tz >= config.START_DATE
     before_competition_end = now_tz <= config.END_DATE
 
-    # we could look to see if #competitors < #teams * max(#members)
-    no_team = total_days <= 31 and config.COMPETITION_TEAMS
-
     return {
-        "no_team": no_team,
         "not_logged_in": after_competition_start and before_competition_end,
     }
 
@@ -429,8 +426,6 @@ def _rider_stats(athlete_id):
         0,
     ) + (1 if today in ride_days else 0)
     game_on = datetime.now().date() <= today
-    # if within the first month you are not on a team then explain
-    no_team = total_days <= 31 and not on_team and config.COMPETITION_TEAMS
 
     return {
         "rank": rank[0] if rank else None,
@@ -446,7 +441,6 @@ def _rider_stats(athlete_id):
         "streak": streak,
         "every_day": total_days > 0 and streak == total_days,
         "team_name": team.name if on_team else None,
-        "no_team": no_team,
         "unauthorized": athlete.refresh_token is None,
     }
 
@@ -815,7 +809,7 @@ def authorization() -> ResponseReturnValue:
         "authorization_success.html",
         after_competition_start_start=after_competition_start,
         athlete=strava_athlete,
-        competition_teams_assigned=len(config.COMPETITION_TEAMS) > 0,
+        competition_teams_assigned=bool(g.competition_teams),
         team=team,
         message=message,
         main_team_page=f"https://strava.com/clubs/{config.MAIN_TEAM}",

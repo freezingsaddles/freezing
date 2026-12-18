@@ -25,6 +25,11 @@ object TestDb:
               email varchar(255) not null,
               team_captain boolean not null default false
             )""".update.run()
+      sql"""create table if not exists team_allocations (
+              athlete_id bigint primary key references athletes(id) on delete cascade,
+              team_number int not null,
+              captain boolean not null default false
+            )""".update.run()
     d
   end apply
 

@@ -2,11 +2,26 @@ import json
 import logging
 from datetime import datetime
 from math import atan, pi
+from urllib.parse import urlsplit
 
-from flask import Blueprint, current_app, jsonify, render_template, request, session
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    g,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
+from freezing.common import allocation
 from freezing.model import meta
-from freezing.model.orm import Ride
+from freezing.model.orm import Ride, Team
+from freezing.web import config, data
+from freezing.web.exc import MultipleTeamsError, NoTeamsError
 from freezing.web.utils.auth import requires_auth
 
 
@@ -30,6 +45,83 @@ def json_seralizer(obj):
 @requires_auth
 def rides():
     return render_template("user/rides.html")
+
+
+@blueprint.route("/team", methods=["GET", "POST"])
+@requires_auth
+def team():
+    """
+    Let an allocated captain link the club they made on Strava to their team.
+
+    Lists the captain's clubs from Strava, so the club is one they are in.
+    """
+    athlete = g.athlete
+    alloc = athlete.allocation
+    if alloc is None or not alloc.captain:
+        return redirect(url_for("general.index"))
+    linked = meta.scoped_session().query(Team).filter_by(number=alloc.team_number)
+    error = None
+    clubs = []
+    all_clubs = []
+    try:
+        client = data.strava_client(athlete)
+        all_clubs = list(client.get_athlete_clubs())
+        # Strava numbers clubs as they are made, so the newest comes first.
+        clubs = sorted(
+            (
+                c
+                for c in all_clubs
+                if c.id != config.MAIN_TEAM and c.id not in config.OBSERVER_TEAMS
+            ),
+            key=lambda c: c.id,
+            reverse=True,
+        )
+    except Exception:
+        logging.exception(f"Could not list athlete {athlete.id}'s clubs")
+        error = "Strava wouldn't tell us your clubs just now. Please try again."
+
+    if request.method == "POST" and not error:
+        # Nothing else stops another site posting here on a captain's behalf.
+        origin = request.headers.get("Origin")
+        if origin and urlsplit(origin).netloc != request.host:
+            abort(403)
+        club = next((c for c in clubs if str(c.id) == request.form.get("club")), None)
+        if club is None:
+            error = "That isn't one of your clubs on Strava."
+        else:
+            try:
+                allocation.link_club(
+                    meta.scoped_session(),
+                    alloc.team_number,
+                    club,
+                    observer_teams=config.OBSERVER_TEAMS,
+                    main_team=config.MAIN_TEAM,
+                )
+            except allocation.LinkError as e:
+                error = str(e)
+            else:
+                logging.info(
+                    f"Captain {athlete.id} linked club {club.id} to "
+                    f"team #{alloc.team_number}"
+                )
+                # The captain is in the club, so on the team now. The athlete's
+                # profile may be slower than this list to show a new club.
+                try:
+                    strava_athlete = client.get_athlete()
+                    strava_athlete.clubs = all_clubs
+                    data.register_athlete_team(strava_athlete, athlete)
+                except (MultipleTeamsError, NoTeamsError) as e:
+                    logging.info(f"Captain {athlete.id} has no team yet: {e}")
+                meta.scoped_session().commit()
+                return redirect(url_for(".team"))
+
+    return render_template(
+        "user/team.html",
+        number=alloc.team_number,
+        linked=linked.first(),
+        clubs=clubs,
+        error=error,
+    )
 
 
 @blueprint.route("/refetch_ride_photos", methods=["POST"])

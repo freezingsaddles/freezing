@@ -67,49 +67,21 @@
               integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
               crossorigin="anonymous" />
         <link href="/css/ekko-lightbox.min.css?1" rel="stylesheet" />
-        <link href="/css/styles.css?4" rel="stylesheet" />
+        <link href="/css/styles.css?5" rel="stylesheet" />
         <!-- Google Font and Charts -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap"
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Raleway:ital,wght@0,100..900;1,100..900&family=Rubik+Wet+Paint&display=swap"
               rel="stylesheet" />
         {% block head %}{% endblock %}
     </head>
     <body class="{{'logged-in' if g.logged_in else ''}}">
         {% block beforenav %}{% endblock %}
         {% include "base_navbar.html" %}
-        {% if g.no_team and not request.cookies.get("team-warning") %}
-            <div class="modal fade"
-                 id="noTeamModal"
-                 tabindex="-1"
-                 aria-labelledby="noTeamModalLabel"
-                 aria-hidden="true">
-                <div class="modal-dialog modal-lg">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h1 class="modal-title fs-5 ps-2 text-warning"
-                                id="noTeamModalLabel">
-                                Not on the leaderboard?
-                            </h1>
-                            <button type="button"
-                                    class="btn-close"
-                                    data-bs-dismiss="modal"
-                                    aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body text-warning">
-                            If you are an active participant you must now join your competition
-                            team on Strava to appear on the leaderboard. Don't worry, your rides
-                            still count, even when you're not on the leaderboard. Please check
-                            Discord to find your team, or wait for an email from your captain.
-                            If you don't have an email yet, please give your captain time to set
-                            things up. If you are playing as a Friend of BAFS, you may ignore
-                            this message.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        {% endif %}
         <div class="container mt-3 mt-lg-4 overflow-hidden content-block">
+            {% if g.team_prompt or g.team_wait %}
+                {% include "team_prompt.html" %}
+            {% endif %}
             {% block content %}{% endblock %}
         </div>
         {% include "base_footer.html" %}
@@ -126,19 +98,5 @@
         <script src="/js/base.js"></script>
         {% block foot %}{% endblock %}
         <script src="/js/tabs.js"></script>
-        {% if g.no_team and not request.cookies.get("team-warning") %}
-            <script>
-                  $(document).ready(() =>
-                        setTimeout(() => {
-                              $("#noTeamModal").modal("show");
-                              $("#noTeamModal").on("hide.bs.modal", () => {
-                                    const date = new Date();
-                                    date.setDate(date.getDate() + 30);
-                                    document.cookie = `team-warning=hide; expires=${date.toUTCString()}; path=/`;
-                              });
-                        }, 500)
-                  );
-            </script>
-        {% endif %}
     </body>
 </html>

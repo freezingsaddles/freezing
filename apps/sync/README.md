@@ -30,7 +30,6 @@ This component is designed to run as a container and should be configured with e
 - `STRAVA_CLIENT_SECRET`: Secret key for the app (available from App settings page in Strava)
 - `VISUAL_CROSSING_API_KEY`: The key to your visualcrossing.com development account.
 - `VISUAL_CROSSING_CACHE_DIR`: The directory for visualcrossing.com cache files
-- `TEAMS`: A comma-separated list of team (Strava club) IDs for the competition. = env('TEAMS', cast=list, subcast=int, default=[])
 - `OBSERVER_TEAMS`: Comma-separated list of team (Strava club) IDs for teams outside the main competition. Each gets its own leaderboard at `/pointless/club/<id>`; to link it from the header, add `url: /pointless/club/<id>` to `leaderboards/pointless.yml`. Riders who belong only to an observer team are left off the main leaderboards. A rider can belong to an observer team and a main competition team at the same time.
 - `START_DATE`: The beginning of the competition.
 - `END_DATE`: The end of the competition.
@@ -71,7 +70,6 @@ VISUAL_CROSSING_API_KEY = your_visual_crossing_api_key
 STRAVA_ACTIVITY_CACHE_DIR = data/cache/activities
 VISUAL_CROSSING_CACHE_DIR = data/cache/weather
 MAIN_TEAM = 12345
-TEAMS = 23456,67890
 START_DATE = 2025-01-01
 END_DATE = 2025-02-28
 UPLOAD_GRACE_PERIOD = 2
@@ -116,8 +114,8 @@ development is to restore a production database dump — see the "On dumping and
 database" section in the [web README](../web/README.md) for instructions.
 
 **Strava club membership and team assignment:** `freezing-sync` assigns athletes to teams based
-on which Strava clubs they belong to, matched against the club IDs in `MAIN_TEAM` and `TEAMS` in
-your `local.cfg`. The sync will run without club membership, but athletes will have no team
+on which Strava clubs they belong to, matched against `MAIN_TEAM` in
+your `local.cfg` and the competition's clubs, the rows of `teams` with a `number`. The sync will run without club membership, but athletes will have no team
 assigned. For realistic local data, consider joining last year's competition clubs on Strava —
 the club IDs are visible in the URL at `https://www.strava.com/clubs/CLUB_ID`.
 
@@ -230,7 +228,8 @@ section above.
 syncing, your Strava account must be a member of:
 
 1. **The main competition club** — the club ID goes in `MAIN_TEAM` in your `local.cfg`
-2. **A team club** — one of the club IDs in `TEAMS` in your `local.cfg`
+2. **A team club** — one with a `number` in the `teams` table; give a club one with
+   `update teams set number = 1 where id = CLUB_ID`
 
 Club IDs are visible in the URL when you visit a club on Strava:
 `https://www.strava.com/clubs/CLUB_ID`. If you sync without joining these clubs,

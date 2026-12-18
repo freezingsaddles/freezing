@@ -19,6 +19,7 @@ import yaml
 from flask import Flask, g, session, url_for
 from marshmallow import fields
 
+from freezing.common import allocation
 from freezing.model import init_model, meta
 from freezing.model.msg import BaseMessage, BaseSchema
 from freezing.model.orm import Athlete, Team
@@ -97,22 +98,16 @@ def set_logged_in_global():
 
 
 @app.before_request
-def set_no_team_global():
-    start = config.START_DATE.date()
+def set_team_globals():
     now_tz = datetime.now(config.TIMEZONE)
-    today = min(now_tz, config.END_DATE).date()
-    total_days = 1 + (today - start).days
     g.finished = now_tz > config.END_DATE
     g.registration_open = (
         config.REGISTRATION_DATE is not None and config.REGISTRATION_DATE <= now_tz
     )
-
-    unassigned = (
-        g.athlete is None
-        or g.athlete.team is None
-        or g.athlete.team.leaderboard_exclude
-    )
-    g.no_team = total_days <= 31 and unassigned and config.COMPETITION_TEAMS
+    db = meta.scoped_session()
+    g.competition_teams = allocation.competition_teams(db)
+    g.team_prompt = None if g.finished else allocation.team_prompt(db, g.athlete)
+    g.team_wait = None if g.finished else allocation.waiting(db, g.athlete)
 
 
 @app.before_request

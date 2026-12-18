@@ -55,7 +55,6 @@ services:
       START_DATE: ${START_DATE:-2018-01-01T00:00:00-05:00}
       STRAVA_CLIENT_ID: ${STRAVA_CLIENT_ID:-?}
       STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-?}
-      TEAMS: ${TEAMS:-1234,1235}
       TIMEZONE: ${TIMEZONE:-America/New_York}
       VIRTUAL_HOST: ${FREEZING_WEB_FQDN:-localhost.localdomain}
       DISCORD_INVITATION: ${DISCORD_INVITATION:-https://example.org/}
