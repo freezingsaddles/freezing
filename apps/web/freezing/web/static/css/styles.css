@@ -555,6 +555,12 @@ a {
 }
 
 
+.ff-freezing {
+  font-family: "Rubik Wet Paint", system-ui;
+  color: #00a4e4;
+}
+
+
 @media (prefers-color-scheme: light) {
     .modal .text-warning {
         color: #a87e00 !important;
@@ -569,6 +575,10 @@ a {
 }
 
 @media (prefers-color-scheme: dark) {
+    .ff-freezing {
+        color: #ffffff;
+    }
+
     .text-black {
         color: #ffffff !important;
     }
@@ -886,8 +896,4 @@ fieldset[disabled] .btn-primary.active {
 
 .prize-card:hover {
   box-shadow: var(--bs-box-shadow-sm);
-}
-
-.ff-freezing {
-  font-family: "Rubik Wet Paint", system-ui;
 }
