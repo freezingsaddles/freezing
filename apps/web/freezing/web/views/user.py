@@ -64,11 +64,16 @@ def team():
     clubs = []
     try:
         client = data.strava_client(athlete)
-        clubs = [
-            c
-            for c in client.get_athlete_clubs()
-            if c.id != config.MAIN_TEAM and c.id not in config.OBSERVER_TEAMS
-        ]
+        # Strava numbers clubs as they are made, so the newest comes first.
+        clubs = sorted(
+            (
+                c
+                for c in client.get_athlete_clubs()
+                if c.id != config.MAIN_TEAM and c.id not in config.OBSERVER_TEAMS
+            ),
+            key=lambda c: c.id,
+            reverse=True,
+        )
     except Exception:
         logging.exception(f"Could not list athlete {athlete.id}'s clubs")
         error = "Strava wouldn't tell us your clubs just now. Please try again."
