@@ -10,6 +10,7 @@ from freezing.common.allocation import (
     competition_teams,
     link_club,
     team_prompt,
+    waiting,
 )
 from freezing.model.orm import Athlete, Registration, Team, TeamAllocation
 
@@ -133,3 +134,47 @@ def test_an_unnumbered_club_is_no_team(session):
     member.team = main
     member.clubs = [main]
     assert team_prompt(session, member).number == 1
+
+
+def competitor(session, athlete_id, friend=False):
+    athlete = Athlete(id=athlete_id, name="Comp", registered=True, friend=friend)
+    session.add(athlete)
+    session.flush()
+    return athlete
+
+
+def test_nobody_waits_before_any_allocation(session):
+    assert waiting(session, competitor(session, 7)) is None
+
+
+def test_captains_alone_mean_the_announcement_is_coming(session):
+    rider(session, 5, 1, captain=True)
+    assert waiting(session, competitor(session, 7)) == "announcement"
+
+
+def test_anyone_else_allocated_means_the_rest_wait_for_a_place(session):
+    rider(session, 5, 1, captain=True)
+    rider(session, 6, 1)
+    assert waiting(session, competitor(session, 7)) == "waitlist"
+
+
+def test_only_unallocated_registered_competitors_wait(session):
+    rider(session, 5, 1, captain=True)
+    member = rider(session, 6, 1)
+    member.registered = True
+    assert waiting(session, member) is None
+    assert waiting(session, competitor(session, 7, friend=True)) is None
+    unregistered = Athlete(id=8, name="Unreg")
+    session.add(unregistered)
+    assert waiting(session, unregistered) is None
+    assert waiting(session, None) is None
+
+
+def test_a_rider_already_on_a_team_does_not_wait(session):
+    rider(session, 5, 1, captain=True)
+    rider(session, 6, 1)
+    team = link_club(session, 1, club(10))
+    session.flush()
+    late = competitor(session, 7)
+    late.team = team
+    assert waiting(session, late) is None

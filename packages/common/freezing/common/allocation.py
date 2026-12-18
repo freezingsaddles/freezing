@@ -113,6 +113,31 @@ def team_prompt(session: Session, athlete: Athlete | None) -> TeamPrompt | None:
     )
 
 
+def waiting(session: Session, athlete: Athlete | None) -> str | None:
+    """
+    Say what a registered competitor the allocation leaves out is waiting for.
+
+    ``"announcement"`` while the allocation names only captains, who make their
+    clubs before the teams are announced; ``"waitlist"`` once it names anyone
+    else. Nothing for friends, the allocated, or anyone in a competition
+    team's club.
+    """
+    if (
+        athlete is None
+        or not athlete.registered
+        or athlete.friend
+        or athlete.allocation is not None
+        or on_a_team(athlete)
+    ):
+        return None
+    captains = {c for (c,) in session.query(TeamAllocation.captain).distinct()}
+    if False in captains:
+        return "waitlist"
+    if True in captains:
+        return "announcement"
+    return None
+
+
 def short_name(athlete: Athlete) -> str:
     """First name and last initial, from the registration when there is one."""
     registration = athlete.registration

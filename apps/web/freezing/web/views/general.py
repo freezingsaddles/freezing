@@ -340,18 +340,11 @@ def _trending_tags():
 
 # Get non-rider stats
 def _non_rider_stats():
-    start = config.START_DATE.date()
     now_tz = datetime.now(config.TIMEZONE)
-    today = min(now_tz, config.END_DATE).date()
-    total_days = 1 + (today - start).days
     after_competition_start = now_tz >= config.START_DATE
     before_competition_end = now_tz <= config.END_DATE
 
-    # we could look to see if #competitors < #teams * max(#members)
-    no_team = total_days <= 31 and bool(g.competition_teams)
-
     return {
-        "no_team": no_team,
         "not_logged_in": after_competition_start and before_competition_end,
     }
 
@@ -433,8 +426,6 @@ def _rider_stats(athlete_id):
         0,
     ) + (1 if today in ride_days else 0)
     game_on = datetime.now().date() <= today
-    # if within the first month you are not on a team then explain
-    no_team = total_days <= 31 and not on_team and bool(g.competition_teams)
 
     return {
         "rank": rank[0] if rank else None,
@@ -450,7 +441,6 @@ def _rider_stats(athlete_id):
         "streak": streak,
         "every_day": total_days > 0 and streak == total_days,
         "team_name": team.name if on_team else None,
-        "no_team": no_team,
         "unauthorized": athlete.refresh_token is None,
     }
 

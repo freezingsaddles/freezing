@@ -1,44 +1,54 @@
 {% set prompt = g.team_prompt %}
-{% set captains = prompt.captains|join(" and ") %}
-<div class="alert alert-info text-center d-flex flex-column flex-lg-row align-items-center">
-    <img src="/img/logo-blue.png"
-         style="width: 8rem;
-                height: 8rem"
-         class="flex-shrink-0"
-         alt="Snowflake made of bike chain parts" />
-    <div class="text-center flex-grow-1">
-        {% if prompt.captain %}
-            <div class="ff-freezing fs-3">You're the captain of Team #{{ prompt.number }}</div>
-            <div class="mt-2">
-                {% if captains %}You're captaining with {{ captains }}.{% endif %}
-                Please create your team's club on Strava and link it here, so your riders can join it.
-            </div>
-            <a class="btn btn-primary mt-2"
-               href="{{ url_for("user.team") }}">Link your team's club</a>
-        {% else %}
-            <div class="ff-freezing fs-3">You're on Team #{{ prompt.number }}</div>
-            <div class="mt-2">
-                {% if captains %}
-                    Your captain{{ "s are" if prompt.captains|length > 1 else " is" }} {{ captains }}.
-                {% endif %}
-                {% if prompt.club %}
-                    Please join your team's club on Strava,
-                    <strong>{{ prompt.club.name }}</strong>.
-                {% else %}
-                    Your team's club on Strava isn't set up yet. Please check back soon.
-                {% endif %}
-            </div>
-            {% if prompt.club %}
-                <a class="btn btn-strava mt-3"
-                   href="https://www.strava.com/clubs/{{ prompt.club.id }}"
-                   target="_blank"
-                   rel="noreferrer">Join Your Team on Strava</a>
-            {% endif %}
-        {% endif %}
+{% if g.team_wait == "waitlist" %}
+    <div class="alert alert-info text-center">
+        You're on the waitlist. You didn't make it onto a team yet, but keep riding and you'll be
+        placed when a space opens up.
     </div>
-    <img src="/img/logo-blue.png"
-         style="width: 8rem;
-                height: 8rem"
-         class="flex-shrink-0 d-none d-lg-block"
-         alt="Snowflake made of bike chain parts" />
-</div>
+{% else %}
+    {% set captains = prompt.captains|join(" and ") if prompt else "" %}
+    <div class="alert alert-info text-center d-flex flex-column flex-lg-row align-items-center">
+        <img src="/img/logo-blue.png"
+             style="width: 8rem;
+                    height: 8rem"
+             class="flex-shrink-0"
+             alt="Snowflake made of bike chain parts" />
+        <div class="text-center flex-grow-1">
+            {% if not prompt %}
+                <div class="ff-freezing fs-3">Hang tight</div>
+                <div class="mt-2">Teams will be announced in a day or two.</div>
+            {% elif prompt.captain %}
+                <div class="ff-freezing fs-3">You're the captain of Team #{{ prompt.number }}</div>
+                <div class="mt-2">
+                    {% if captains %}You're captaining with {{ captains }}.{% endif %}
+                    Please create your team's club on Strava and link it here, so your riders can join it.
+                </div>
+                <a class="btn btn-primary mt-2"
+                   href="{{ url_for("user.team") }}">Link your team's club</a>
+            {% else %}
+                <div class="ff-freezing fs-3">You're on Team #{{ prompt.number }}</div>
+                <div class="mt-2">
+                    {% if captains %}
+                        Your captain{{ "s are" if prompt.captains|length > 1 else " is" }} {{ captains }}.
+                    {% endif %}
+                    {% if prompt.club %}
+                        Please join your team's club on Strava,
+                        <strong>{{ prompt.club.name }}</strong>.
+                    {% else %}
+                        Your team's club on Strava isn't set up yet. Please check back soon.
+                    {% endif %}
+                </div>
+                {% if prompt.club %}
+                    <a class="btn btn-strava mt-3"
+                       href="https://www.strava.com/clubs/{{ prompt.club.id }}"
+                       target="_blank"
+                       rel="noreferrer">Join Your Team on Strava</a>
+                {% endif %}
+            {% endif %}
+        </div>
+        <img src="/img/logo-blue.png"
+             style="width: 8rem;
+                    height: 8rem"
+             class="flex-shrink-0 d-none d-lg-block"
+             alt="Snowflake made of bike chain parts" />
+    </div>
+{% endif %}

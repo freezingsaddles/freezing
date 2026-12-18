@@ -98,30 +98,16 @@ def set_logged_in_global():
 
 
 @app.before_request
-def set_no_team_global():
-    start = config.START_DATE.date()
+def set_team_globals():
     now_tz = datetime.now(config.TIMEZONE)
-    today = min(now_tz, config.END_DATE).date()
-    total_days = 1 + (today - start).days
     g.finished = now_tz > config.END_DATE
     g.registration_open = (
         config.REGISTRATION_DATE is not None and config.REGISTRATION_DATE <= now_tz
     )
-
-    g.competition_teams = allocation.competition_teams(meta.scoped_session())
-    # The allocation's banner says it better, to the riders it names.
-    g.team_prompt = allocation.team_prompt(meta.scoped_session(), g.athlete)
-    unassigned = (
-        g.athlete is None
-        or g.athlete.team is None
-        or g.athlete.team.leaderboard_exclude
-    )
-    g.no_team = (
-        total_days <= 31
-        and unassigned
-        and bool(g.competition_teams)
-        and g.team_prompt is None
-    )
+    db = meta.scoped_session()
+    g.competition_teams = allocation.competition_teams(db)
+    g.team_prompt = None if g.finished else allocation.team_prompt(db, g.athlete)
+    g.team_wait = None if g.finished else allocation.waiting(db, g.athlete)
 
 
 @app.before_request
