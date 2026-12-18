@@ -1,119 +1,58 @@
 # Starting a new season
 
-The production database is emptied at the start of each season. These are the
-steps, in order, from the backup to the first rides of the new year.
+The production database is emptied at the start of each season. One script
+does most of it, from the backup to a site ready for registrations.
 
 ## Steps
 
 * Ensure that someone creates a new Strava main group. Usually the person running the sign-up process does this. [Search for "Freezing"](https://www.strava.com/clubs/search?utf8=%E2%9C%93&text=freezing&location=&%5Bcountry%5D=&%5Bstate%5D=&%5Bcity%5D=&%5Blat_lng%5D=&sport_type=cycling&club_type=all) and you may be surprised to see it has already been created!
 * Get the numeric club ID from the URL of the Strava *Recent Activity* page for the club.
-* Gain access to the production server via SSH
-* Ensure you have MySQL client access to the production database, either through SSH port forwarding or by running a MySQL client through docker on the production server, or some other means.
-* Make a backup of the database:
+* Once the season is over, SSH to the production server and run, with that id:
 
 ```bash
-mkdir -p ~/backups
-time mysqldump-freezing | xz > $HOME/backups/freezing-$(date +'%Y-%m-%d').sql.xz
+/opt/compose/bin/new-season 1234567
 ```
 
-* Make a backup of the `.env` file from `/opt/compose/.env`:
+It says what it is about to do and asks before doing any of it:
+
+* backs up the database and `.env` into `~/backups`
+* files each athlete's results in `athlete_seasons`, where their profile page
+  shows them in the years to come
+* deauthorizes last season's athletes, so Strava stops sending their webhook
+  events
+* stops Freezebot, so it doesn't read the emptied `ride_photos` as photos to
+  take down from Discord
+* empties the season's tables with
+  [year-start.sql](../deploy/sql/year-start.sql) and adds the main club to
+  `teams`
+* moves `START_DATE`, `REGISTRATION_DATE` and `COMPETITION_TITLE` on a year,
+  sets `MAIN_TEAM`, clears `OBSERVER_TEAMS` and `END_DATE`, and drops the old
+  `TEAMS`
+* clears the activity and weather caches, and starts everything again
+
+It connects to the database as the `mysql-freezing` aliases do, when
+`MYSQL_ROOT_USER`, `MYSQL_ROOT_PASSWORD` and `MYSQL_HOST` are set, and as the
+application otherwise. It refuses to run before `END_DATE`, because
+deauthorizing would disconnect a live competition.
+
+If it stops partway, run it again: once the rides are gone it skips the
+archiving and the deauthorizing. If it stops after moving `.env` on, it
+refuses to run again, so finish what it hadn't done by hand. Check the
+comments in `.env` too, which it leaves alone.
+
+## Teams
+
+* The competition's teams come from the team allocation that the organizers
+  email to the registration address, and from the captains linking their clubs
+  on the site; see [the registration receiver](../infra/README.md#the-team-allocation).
+  Nothing goes in `.env` for them.
+* Observer teams (ringer teams) still do: add each one's id to `OBSERVER_TEAMS`,
+  add `url: /pointless/club/<id>` to `leaderboards/pointless.yml` to link its
+  leaderboard from the header, and restart:
 
 ```bash
-cd /opt/compose
-cp .env $HOME/backups/.env-$(date +'%Y-%m-%d')
+cd /opt/compose && docker compose up -d
 ```
-
-* File each athlete's results for the season in `athlete_seasons`, where their
-  profile page shows them in the years to come:
-
-```bash
-cd /opt/compose
-docker compose run --rm --no-deps freezing-sync freezing-archive-season
-```
-
-  It reads the points from the database's own `daily_scores` view and files
-  them under the year of the season's last ride. Running it again replaces that
-  year. `year-start.sql` leaves `athlete_seasons` alone.
-
-* Hand last season's athletes back to Strava, before anything deletes their tokens:
-
-```bash
-cd /opt/compose
-docker compose run --rm --no-deps freezing-sync freezing-deauthorize
-docker compose run --rm --no-deps freezing-sync freezing-deauthorize --yes
-```
-
-  The first command only says what it would do. Strava goes on sending webhook
-  events for everyone who has authorised the application, and gives the receiver
-  no way to refuse them one athlete at a time, so this is the only thing that
-  stops next season's logs filling with updates about riders who are no longer
-  in the database. Run it before emptying the `athletes` table, because
-  deauthorizing has to be done as each athlete and needs their token, and before
-  moving the dates on below, because the command refuses to disconnect a
-  competition that has not reached its `END_DATE`.
-
-* Edit the `.env` file for the production server (look in `/opt/compose/.env`) as follows:
-  * Update the start and end dates
-  * Update the main Strava team id `MAIN_TEAM`
-  * Remove all the teams in `TEAMS` and `OBSERVER_TEAMS`
-  * Update the competition title `COMPETITION_TITLE` to reflect the new year
-  * Revise any comments to reflect the new year
-
-```bash
-vim /opt/compose/.env
-```
-
-* Stop Freezebot, so that it is not watching while the photos go:
-
-```bash
-cd /opt/compose
-docker compose stop freezing-freezebot
-```
-
-  It keeps Discord in step with `ride_photos`, and reads photos that have gone
-  as photos to take down. Left running through the wipe, it would delete a
-  season of pictures from the Discord channels. Start it again once the new
-  season's dates are in `.env`.
-
-* Delete all the data in the following MySQL tables: (see [year-start.sql](../apps/web/freezing/sql/year-start.sql))
-  * freezebot_posts
-  * prize_rules
-  * registrations
-  * athletes
-  * rides
-  * ride_efforts
-  * ride_geo
-  * ride_photos
-  * ride_tracks
-  * ride_weather
-  * teams
-
-  `tribes` and `athlete_clubs` are not in the list because they have foreign
-  keys on `athletes` with `on delete cascade`, so they go when they do. That is
-  also why the script deletes from `athletes` rather than truncating it: a
-  truncate would leave them behind.
-* Insert a new record into the `teams` table matching the MAIN_TEAM id:
-
-    insert into teams (id, name, leaderboard_exclude) values (567288, 'Freezing Saddles 2020', 1);
-
-* Clear the cache directories for activities and weather data:
-
-```bash
-sudo /opt/compose/bin/clear-cache-directories.sh
-```
-
-* Restart the services:
-
-    cd /opt/compose && docker compose up -d
-
-* Once the teams are announced (for the original Freezing Saddles competition, typically at the Happy Hour in early January):
-  * Add the team IDs for the competition teams and any observer teams (ringer teams) into the production `.env` file
-  * Add each observer team's ID to `OBSERVER_TEAMS`, and add `url: /pointless/club/<id>` to `leaderboards/pointless.yml` to link its leaderboard from the header
-  * Restart the services:
-
-    cd /opt/compose && docker compose up -d
-
-Athletes will get assigned to their correct teams as soon as they join exactly one of the defined competition teams.
 
 ## Past seasons from backups
 

@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Roll production over to a new season.
+
+    /opt/compose/bin/new-season MAIN_TEAM_ID
+
+Run it on the production host once the season has ended, with the id of the
+new season's main Strava club. It backs up the database and .env, files the
+season in athlete_seasons, hands the riders back to Strava, empties the
+season's tables, moves .env on a year and starts everything again. It says
+what it will do and asks before doing any of it.
+
+It connects to the database as the mysql-freezing aliases do, as
+MYSQL_ROOT_USER with MYSQL_ROOT_PASSWORD on MYSQL_HOST, when those are set in
+the shell, and otherwise as the application, through .env's SQLALCHEMY_URL.
+
+Run again after a failure, it skips the archiving and the deauthorizing once
+the rides are gone, so a half-finished rollover can be finished.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+COMPOSE_DIR = Path(os.environ.get("COMPOSE_DIR", "/opt/compose"))
+BACKUPS = Path(os.environ.get("BACKUPS", Path.home() / "backups"))
+MYSQL_IMAGE = "mysql:" + os.environ.get("MYSQL_VERSION", "8.0")
+ENV_FILE = COMPOSE_DIR / ".env"
+WIPE_SQL = COMPOSE_DIR / "sql" / "year-start.sql"
+
+
+def fail(message):
+    sys.exit(f"new-season: {message}")
+
+
+def read_env():
+    values = {}
+    for line in ENV_FILE.read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, _, value = line.partition("=")
+            values[key.strip()] = value.strip().strip("'\"")
+    return values
+
+
+def rolled_env(text, main_team, year):
+    """The .env text with the dates and title a year on and the clubs reset."""
+
+    def next_year(m):
+        return f"{m.group(1)}{int(m.group(2)) + 1}"
+
+    out = []
+    for line in text.splitlines(keepends=True):
+        key = line.partition("=")[0].strip()
+        if key in ("START_DATE", "REGISTRATION_DATE"):
+            line = re.sub(r"^(\w+=['\"]?)(\d{4})", next_year, line)
+        elif key == "COMPETITION_TITLE":
+            line = re.sub(rf"\b{year}\b", str(year + 1), line)
+        elif key == "MAIN_TEAM":
+            line = f"MAIN_TEAM={main_team}\n"
+        elif key in ("OBSERVER_TEAMS", "END_DATE"):
+            line = f"{key}=\n"
+        elif key == "TEAMS":
+            continue
+        out.append(line)
+    return "".join(out)
+
+
+class Database:
+    """The mysql client tools, run from their image."""
+
+    def __init__(self, url):
+        parts = urlsplit(url)
+        shell = os.environ
+        if shell.get("MYSQL_ROOT_USER") and shell.get("MYSQL_HOST"):
+            self.host = shell["MYSQL_HOST"]
+            self.port = shell.get("MYSQL_PORT", "3306")
+            self.user = shell["MYSQL_ROOT_USER"]
+            self.password = shell.get("MYSQL_ROOT_PASSWORD", "")
+        else:
+            self.host = parts.hostname
+            self.port = str(parts.port or 3306)
+            self.user = unquote(parts.username or "")
+            self.password = unquote(parts.password or "")
+        self.name = shell.get("MYSQL_DATABASE") or parts.path.lstrip("/")
+        if not (self.host and self.user and self.name):
+            fail("could not read the database from SQLALCHEMY_URL")
+
+    def command(self, tool, *args):
+        return [
+            "docker", "run", "-i", "--rm", "--network=host", "-e", "MYSQL_PWD",
+            MYSQL_IMAGE, tool, f"--host={self.host}", f"--port={self.port}",
+            f"--user={self.user}", "--default-character-set=utf8mb4", *args,
+        ]  # fmt: skip
+
+    def run(self, tool, *args, **kwargs):
+        env = dict(os.environ, MYSQL_PWD=self.password)
+        return subprocess.run(self.command(tool, *args), env=env, **kwargs)
+
+    def count(self, table):
+        result = self.run(
+            "mysql", "-N", "-e", f"select count(*) from {table}", self.name,
+            stdout=subprocess.PIPE, text=True, check=True,
+        )  # fmt: skip
+        return int(result.stdout.strip())
+
+    def dump(self, path):
+        env = dict(os.environ, MYSQL_PWD=self.password)
+        dump = self.command(
+            "mysqldump", "--single-transaction", "--no-tablespaces", self.name
+        )
+        with open(path, "wb") as out:
+            mysqldump = subprocess.Popen(dump, env=env, stdout=subprocess.PIPE)
+            xz = subprocess.run(["xz"], stdin=mysqldump.stdout, stdout=out)
+            mysqldump.stdout.close()
+            if mysqldump.wait() or xz.returncode:
+                fail(f"the backup failed; {path} is not to be trusted")
+
+    def execute(self, sql):
+        self.run("mysql", self.name, input=sql, text=True, check=True)
+
+
+def compose(*args):
+    # The project name has to stay the one /opt/compose gives it: another would
+    # start a new project beside the old one, with empty volumes for the
+    # certificates.
+    project = ["docker", "compose", "--project-name", COMPOSE_DIR.name]
+    subprocess.run(project + list(args), cwd=COMPOSE_DIR, check=True)
+
+
+def sync(*args):
+    compose("run", "--rm", "--no-deps", "freezing-sync", *args)
+
+
+def sql_string(value):
+    return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Roll production over to a new season."
+    )
+    parser.add_argument(
+        "main_team", type=int, help="the new season's main Strava club id"
+    )
+    args = parser.parse_args()
+
+    if not ENV_FILE.is_file():
+        fail(f"there is no {ENV_FILE}")
+    env = read_env()
+    if env.get("MAIN_TEAM") == str(args.main_team):
+        fail(f"MAIN_TEAM is already {args.main_team}; this season has begun")
+    try:
+        year = datetime.fromisoformat(env["START_DATE"]).year
+    except (KeyError, ValueError):
+        fail("START_DATE in .env is missing or not a date")
+    title = env.get("COMPETITION_TITLE", "")
+    if not re.search(rf"\b{year}\b", title):
+        fail(f"COMPETITION_TITLE {title!r} does not name {year}")
+
+    db = Database(env.get("SQLALCHEMY_URL", ""))
+    rides = db.count("rides")
+    new_text = rolled_env(ENV_FILE.read_text(), args.main_team, year)
+    new_env = {}
+    for line in new_text.splitlines():
+        key, _, value = line.partition("=")
+        new_env[key] = value
+    new_title = new_env["COMPETITION_TITLE"]
+
+    if rides:
+        # A dry run, which also refuses before END_DATE.
+        sync("freezing-deauthorize")
+
+    print()
+    print(f"This rolls {title} over to {new_title}:")
+    if rides:
+        print(f"  file {rides} rides' worth of results in athlete_seasons")
+        print("  deauthorize every athlete, as above")
+    else:
+        print("  (no rides, so nothing to archive or deauthorize)")
+    print("  empty the season's tables and add the main team")
+    for key in ("START_DATE", "REGISTRATION_DATE", "MAIN_TEAM", "OBSERVER_TEAMS"):
+        print(f"  {key}: {env.get(key, '')!r} -> {new_env.get(key, '')!r}")
+    if env.get("END_DATE"):
+        print("  END_DATE: cleared, so the season ends with winter")
+    if "TEAMS" in env:
+        print("  TEAMS: removed, as the teams come from the database")
+    print(f"  backups go in {BACKUPS}, as {db.user} on {db.host}")
+    if input("Go ahead? [y/N] ").strip().lower() not in ("y", "yes"):
+        fail("nothing done")
+
+    stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    print("Backing up the database")
+    db.dump(BACKUPS / f"freezing-{stamp}.sql.xz")
+    env_backup = BACKUPS / f".env-{stamp}"
+    shutil.copy2(ENV_FILE, env_backup)
+    env_backup.chmod(0o600)
+
+    if rides:
+        print("Filing the season in athlete_seasons")
+        sync("freezing-archive-season")
+        # Before the wipe, which deletes the tokens deauthorizing needs.
+        print("Deauthorizing last season's athletes")
+        sync("freezing-deauthorize", "--yes")
+
+    print("Stopping Freezebot")
+    compose("stop", "freezing-freezebot")
+    print("Emptying the season's tables")
+    db.execute(
+        WIPE_SQL.read_text()
+        + "insert into teams (id, name, leaderboard_exclude) values "
+        + f"({args.main_team}, {sql_string(new_title)}, 1);\n"
+    )
+
+    print("Moving .env on a year")
+    ENV_FILE.write_text(new_text)
+    print("Clearing the activity and weather caches")
+    clear = [str(COMPOSE_DIR / "bin" / "clear-cache-directories.sh")]
+    subprocess.run(clear if os.geteuid() == 0 else ["sudo"] + clear, check=True)
+    print("Starting everything again")
+    compose("up", "-d")
+    print(f"Done: {new_title} is ready for registrations.")
+
+
+if __name__ == "__main__":
+    main()
