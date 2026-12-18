@@ -62,13 +62,15 @@ def team():
     linked = meta.scoped_session().query(Team).filter_by(number=alloc.team_number)
     error = None
     clubs = []
+    all_clubs = []
     try:
         client = data.strava_client(athlete)
+        all_clubs = list(client.get_athlete_clubs())
         # Strava numbers clubs as they are made, so the newest comes first.
         clubs = sorted(
             (
                 c
-                for c in client.get_athlete_clubs()
+                for c in all_clubs
                 if c.id != config.MAIN_TEAM and c.id not in config.OBSERVER_TEAMS
             ),
             key=lambda c: c.id,
@@ -102,11 +104,12 @@ def team():
                     f"Captain {athlete.id} linked club {club.id} to "
                     f"team #{alloc.team_number}"
                 )
-                # The captain is in the club, so on the team now.
+                # The captain is in the club, so on the team now. The athlete's
+                # profile may be slower than this list to show a new club.
                 try:
-                    data.register_athlete_team(
-                        data.fetch_strava_athlete(athlete), athlete
-                    )
+                    strava_athlete = client.get_athlete()
+                    strava_athlete.clubs = all_clubs
+                    data.register_athlete_team(strava_athlete, athlete)
                 except (MultipleTeamsError, NoTeamsError) as e:
                     logging.info(f"Captain {athlete.id} has no team yet: {e}")
                 meta.scoped_session().commit()
