@@ -887,3 +887,7 @@ fieldset[disabled] .btn-primary.active {
 .prize-card:hover {
   box-shadow: var(--bs-box-shadow-sm);
 }
+
+.ff-freezing {
+  font-family: "Rubik Wet Paint", system-ui;
+}
