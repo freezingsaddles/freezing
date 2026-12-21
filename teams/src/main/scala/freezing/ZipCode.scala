@@ -13,7 +13,7 @@ case class ZipCode(zipCode: String, latitude: Double, longitude: Double):
     val sinLng      = Math.sin(lngDistance / 2)
     val a           = sinLat * sinLat +
       (Math.cos(Math.toRadians(latitude)) *
-        Math.cos(Math.toRadians(latitude)) *
+        Math.cos(Math.toRadians(elsewhere.latitude)) *
         sinLng * sinLng)
     ZipCode.EarthRadius * 2 * Math.atan2(a.sqrt, (1 - a).sqrt)
   end -

@@ -123,7 +123,7 @@ that page.
 - Parse: `python3 -c "import yaml; yaml.safe_load(open('apps/web/leaderboards/<file>'))"`.
 - To check config without a database (menu placement, `load_board`, `tag_page`), importing
   `freezing.web` needs only the environment: the variables in the test-client command below plus
-  `MAIN_TEAM`, `TEAMS`, `START_DATE`, `END_DATE` and `SQLALCHEMY_URL`, any values. Then call
+  `MAIN_TEAM`, `START_DATE`, `END_DATE` and `SQLALCHEMY_URL`, any values. Then call
   `_load_pointless().get("<category>")` inside `app.app_context()`.
 - For a generic board, run the query against the CI fixture and check who qualifies and that
   edge cases fall the right way:
@@ -136,7 +136,7 @@ that page.
   ```
   The fixture's people are renamed and its dates shifted, so never quote it as evidence in a PR.
 - Load the page with the Flask test client and check it returns 200, has the title, and that
-  `/` links the board from the menu. `load-fixture.sh` prints `START_DATE`, `END_DATE`, `TEAMS`
+  `/` links the board from the menu. `load-fixture.sh` prints `START_DATE`, `END_DATE`
   and `MAIN_TEAM`; export those, then from `apps/web`:
   ```
   APP_SETTINGS=/nonexistent SECRET_KEY=dev STRAVA_CLIENT_ID=1 STRAVA_CLIENT_SECRET=none \
