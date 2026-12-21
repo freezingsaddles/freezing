@@ -1,8 +1,6 @@
-/* Run this at the start of the new year to clear out last year's data,
-   after freezing-archive-season has filed it in athlete_seasons. */
-use freezing;
+/* Empties last season's data. bin/new-season runs it, after archiving the
+   season into athlete_seasons, which it leaves alone. */
 /* hmm, putting this in a transaction made this take forever, and locked the site. */
-/* begin; */
 select count(*) from athletes as athletes_count;
 select count(*) from rides as rides_count;
 select count(*) from ride_efforts as ride_efforts_count;
@@ -19,7 +17,7 @@ select count(*) from athlete_seasons as athlete_seasons_count;
 /* Freezebot keeps Discord in step with ride_photos, so it has to lose its
    bookkeeping before the photos go, or it reads the empty table as a season's
    worth of deleted photos and removes last year's messages from Discord.
-   Stop the container first; see the README. */
+   Stop the container first. */
 select 'cleaning out freezebot_posts';
 truncate freezebot_posts;
 select 'cleaning out prize_rules';
@@ -38,16 +36,10 @@ select 'cleaning out ride_weather';
 truncate ride_weather;
 select 'cleaning out rides';
 delete from rides;
-/* tribes and athlete_clubs have foreign keys on athletes with on delete
-   cascade, so they empty with them. It has to be a delete rather than a
-   truncate for that to happen. */
-select 'cleaning out athletes, and tribes and athlete_clubs with them';
+/* tribes, athlete_clubs and team_allocations have foreign keys on athletes
+   with on delete cascade, so they empty with them. It has to be a delete
+   rather than a truncate for that to happen. */
+select 'cleaning out athletes, and tribes, athlete_clubs and team_allocations with them';
 delete from athletes;
 select 'cleaning out teams';
 delete from teams;
-/* commit; */
-/* don't forget to add the new competition's team back in after
-   deleting last year's data, for example:
-
-   insert into teams (id, name, leaderboard_exclude) values (23456, 'Freezing Saddles 2021', 1);
-*/
