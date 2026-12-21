@@ -1,7 +1,14 @@
 # Freezing Teams
 
-Assign freezing teams based on individual performance at the start of the competition and in prior
-competitions and optionally spatial locality of the team.
+Assign freezing teams whose points should come out even at the end of the season, with each team's
+riders living near their captain.
+
+Most of how teams finish can't be predicted: riders fade, get hurt or drop out, and in past seasons
+teams balanced to within a couple of percent in January still finished around 10% apart. So the
+solver treats points as a constraint rather than the goal. Every team's predicted points must be
+within a tolerance of the target, 2% by default, and within that it keeps riders as close to their
+captains as it can. Antagonists never share a team, couples are never split, and riders with no
+points yet are spread evenly.
 
 ## Install scala build tool
 
@@ -24,32 +31,37 @@ address.
 
 Each rider's points per day this season are blended with their points per day over all the prior
 seasons they rode, from `athlete_seasons`. Choose the weighting for the prior seasons with
-`--priorWeight` (0.33 to weight the prior seasons 33%, this season 67%; the default is 0.5). Riders
-with no prior seasons are judged on this season alone.
+`--priorWeight`; the default, 0.25, predicted final points best in 2022 to 2026. Riders with no prior
+seasons are judged on this season alone.
 
-```
-sbt "run --registrations registrations.csv --zipCodes US.csv --priorWeight 0.33 --out assignments.csv"
-```
+### Points tolerance
 
-### Zip code weighting
+`--tolerance` sets how far a team's predicted points may stray from the target, as a fraction; the
+default is 0.02. Tighter costs locality and buys little, since the prediction itself is only so good.
 
-To factor in spatial locality of the team, specify a zip codes file with zip code latitudes and longitutes.
-This will take more time to process.
+### Zip codes
+
+The zip codes file places riders, so the solver can keep them near their captains. Without one it
+only balances the points. `--map` writes a map file, suitable for upload to Google My Maps.
 
 ```
 sbt "run --registrations registrations.csv --zipCodes US.csv --out assignments.csv --map map.csv"
 ```
 
-The locality is weighted by the scaled distance; by default 1 mile is treated like 1 point. A map file is
-output, suitable for upload to Google My Maps.
+### Antagonists and couples
 
-### Antagonists
-
-Should some individuals wish to avoid co-teaming, specify an antagonists CSV. 
+Should some individuals wish to avoid co-teaming, specify an antagonists CSV; should some wish to be
+on the same team, a couples CSV.
 
 ```
-sbt "run --registrations registrations.csv --zipCodes US.csv --antagonists anta.csv --out assignments.csv"
+sbt "run --registrations registrations.csv --zipCodes US.csv --antagonists antagonists.csv --couples couples.csv --out assignments.csv"
 ```
+
+### Another assignment
+
+The search is random but seeded, so a run gives the same assignment every time. Another `--seed`
+gives another assignment that is just as good. `--iterations` sets how long it searches, a million
+exchanges by default, which takes a few seconds.
 
 ## CSV format
 
@@ -78,6 +90,11 @@ and make a CSV of it with a header row.
 
 This should be a CSV with header, with each row containing pairs of athlete ids who do not wish to be on the same
 team.
+
+### Couples
+
+This should be a CSV with header, with each row containing the athlete ids, two or more, who wish to
+be on the same team.
 
 ### Assignments
 
