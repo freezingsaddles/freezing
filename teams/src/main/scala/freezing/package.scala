@@ -9,8 +9,6 @@ import scala.math.Fractional.Implicits.infixFractionalOps
 /** That optional transformation you always wished you had. */
 extension [A](self: Option[A]) def transform[B](b: B)(f: (B, A) => B): B = self.cata(f(b, _), b)
 
-type AthletePoints = Map[Long, Double]
-
 type Polarities = (antagonists: List[Set[Long]], couples: List[Set[Long]])
 
 extension (self: Polarities)

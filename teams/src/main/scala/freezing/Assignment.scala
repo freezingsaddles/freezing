@@ -72,9 +72,9 @@ case class Assignment(
       (team, index) <- teams.zipWithIndex
       athlete       <- team.athletes.sortBy(_.id != team.captain)
       captain        = (athlete.id == team.captain) ?? "Yes"
-    yield (1 + index).toString :: athlete.id.toString :: athlete.name :: athlete.forumId :: athlete.email :: captain :: Nil
+    yield (1 + index).toString :: athlete.id.toString :: athlete.name :: athlete.discord :: athlete.email :: captain :: Nil
     val dregs = stragglers.map: athlete =>
-      "" :: athlete.id.toString :: athlete.name :: athlete.forumId :: athlete.email :: "" :: Nil
+      "" :: athlete.id.toString :: athlete.name :: athlete.discord :: athlete.email :: "" :: Nil
     rows ++ dregs
 
   /** Return roms of the map output. */
@@ -92,7 +92,7 @@ case class Assignment(
 end Assignment
 
 object Assignment:
-  final val Headers    = "Team" :: "Strava ID" :: "Name" :: "Forum ID" :: "Email" :: "Captain" :: Nil
+  final val Headers    = "Team" :: "Strava ID" :: "Name" :: "Discord" :: "Email" :: "Captain" :: Nil
   final val MapHeaders = "Captain" :: "Latitude" :: "Longitude" :: Nil
 
   /** Generate a locally optimal team assignment. */

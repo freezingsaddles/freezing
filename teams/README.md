@@ -1,7 +1,7 @@
 # Freezing Teams
 
-Assign freezing teams based on individual performance at the start of the competition and optionally
-performance at the end of the last competition and optionally spatial locality of the team.
+Assign freezing teams based on individual performance at the start of the competition and in prior
+competitions and optionally spatial locality of the team.
 
 ## Install scala build tool
 
@@ -9,31 +9,26 @@ performance at the end of the last competition and optionally spatial locality o
 
 ## Run it
 
-Yes, the quotes are sadly required.
+Export the registrations from the database, then run the solver on them. Yes, the quotes are sadly
+required.
 
 ```
-sbt "run --registrations data/registrations-2024.csv --points data/points-2024-01-07.csv --out assignments.csv"
+mysql-freezing-non-interactive --batch --raw --skip-column-names < registrations.sql > registrations.csv
+sbt "run --registrations registrations.csv --zipCodes US.csv --out assignments.csv"
 ```
 
-This will write out `assignments.csv` with the team assignments based just on year-to-date performance.
+This will write out `assignments.csv` with the team assignments, ready to email to the registration
+address.
 
-### Prior year weighting
+### Prior seasons weighting
 
-To factor in prior-year points, provide a CSV with the prior points and choose a weighting for the
-prior year (0.33 to weight prior year 33%, current year 67%). This calculation needs to know how
-many days of competition the current and prior CSVs represent; by default it assumes 7 days for
-the current year and uses astrological divination for the prior year. If prior data does not
-exist for an athlete, just their current year performance is considered.
-
-
-```
-sbt "run --registrations data/registrations-2024.csv --points data/points-2024-01-07.csv --prior data/points-2023-03-19.csv --out assignments.csv"
-```
-
-Or, to be pedantic:
+Each rider's points per day this season are blended with their points per day over all the prior
+seasons they rode, from `athlete_seasons`. Choose the weighting for the prior seasons with
+`--priorWeight` (0.33 to weight the prior seasons 33%, this season 67%; the default is 0.5). Riders
+with no prior seasons are judged on this season alone.
 
 ```
-sbt "run --registrations data/registrations-2024.csv --points data/points-2024-01-07.csv --prior data/points-2020303-19.csv --pointsDays 7 --priorDays 58 --priorWeight 0.5 --out assignments.csv"
+sbt "run --registrations registrations.csv --zipCodes US.csv --priorWeight 0.33 --out assignments.csv"
 ```
 
 ### Zip code weighting
@@ -42,7 +37,7 @@ To factor in spatial locality of the team, specify a zip codes file with zip cod
 This will take more time to process.
 
 ```
-sbt "run --registrations data/registrations-2024.csv --points data/points-2024-01-07.csv --zipCodes US.csv --out assignments.csv --map map.csv"
+sbt "run --registrations registrations.csv --zipCodes US.csv --out assignments.csv --map map.csv"
 ```
 
 The locality is weighted by the scaled distance; by default 1 mile is treated like 1 point. A map file is
@@ -53,7 +48,7 @@ output, suitable for upload to Google My Maps.
 Should some individuals wish to avoid co-teaming, specify an antagonists CSV. 
 
 ```
-sbt "run --registrations data/registrations-2024.csv --points data/points-2024-01-07.csv --antagonists anta.csv --out assignments.csv"
+sbt "run --registrations registrations.csv --zipCodes US.csv --antagonists anta.csv --out assignments.csv"
 ```
 
 ## CSV format
@@ -62,42 +57,17 @@ The CSVs need headers.
 
 ### Registrations
 
-The athletes CSV file should contain the athlete ids and names (including captains) and their zip codes. Assumes
-column titles "Strava user ID", "First Name", "Last Name", "E-mail ", "Zip Code", "Willing to be a team captain?".
+[registrations.sql](registrations.sql) exports them from the database, in registration order:
 
 ```
-Athlete,First Name,Last Name,E-mail,,,,,,,,,,,,,,,Zip,Willing to be a team captain?
-101,Chris,Christofferson,chris@example.org,,,,,,,,,,,,,,,12345,Y
-202,Kris,Kristey,kris@example.org,,,,,,,,,,,,,,,54321
-303,Crystal,Maze,crys@example.org,,,,,,,,,,,,,,,31415
-404,Krys,Kringle,Krys@example.org,,,,,,,,,,,,,,,98765
+athlete_id,first_name,last_name,email,discord,zip_code,captain,daily_points,prior_daily_points
+101,"Chris","Christofferson","chris@example.org","chrisc","12345",yes,41.25,38.7
+202,"Kris","Kristey","kris@example.org","","54321",no,0,
 ```
 
-### Points
-
-The points CSV file should contain the athlete ids and their points as of some date.
-
-```
-Athlete,Points
-101,12.34
-109,23.45
-181,34.56
-829,45.67
-```
-
-Pull this from the database as, for example:
-
-```mysql
-SELECT   athlete_id, SUM(points)
-FROM     daily_scores
-WHERE    ride_date <= '2021-01-07'
-GROUP BY athlete_id
-```
-
-### Prior points
-
-The prior points CSV should look just like the athletes CSV. Don't fill in with zeroes; if an athlete is missing
-then only their current performance is considered.
+`daily_points` is this season's points so far over the days so far; `prior_daily_points` is the
+points over the days of the prior seasons the rider rode, blank if they rode none. A season's
+length is the most days anyone rode in it.
 
 ### Zip codes
 
@@ -114,9 +84,9 @@ team.
 The assignments file will contain team id and athlete id.
 
 ```
-Team,Strava ID,Name,Email,Captain
-1,101,Chris,chris@example.org,Yes
-1,109,Kris,kris@example.org,
+Team,Strava ID,Name,Discord,Email,Captain
+1,101,Chris Christofferson,chrisc,chris@example.org,Yes
+1,202,Kris Kristey,,kris@example.org,
 ```
 
 Team ids are somewhat arbitrarily assigned.
