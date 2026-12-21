@@ -30,14 +30,8 @@ def attempt(args: Seq[String]): Try[Unit] = for
 
   given Polarities = (antagonists, couples)
 
-  pointsRows <- args.pointsCsv.readCsvWithHeader
-  pointsMap   = pointsRows.toAthletePoints
-
-  priorRows  <- args.priorCsv.traverse(_.readCsvWithHeader)
-  priorPoints = priorRows.foldZ(_.toAthletePoints)
-
   registrationRows <- args.registrationsCsv.readCsvWithHeader
-  registrants       = registrationRows.toAthletes(pointsMap, priorPoints).distinctBy(_.id)
+  registrants       = registrationRows.toAthletes.distinctBy(_.id)
 
   assignment = allocate(registrants)
 

@@ -11,10 +11,10 @@ class FreezingTest extends AnyFreeSpec with Matchers:
       given ZipCodes   = Map("20500" -> ZipCode("20500", 38.8946, -77.0355))
       given Polarities = (Nil, Nil)
 
-      val kris    = Athlete(1, "Kris", "@", "#", "20009", true, 20.0, None)
-      val chris   = Athlete(2, "Chris", "@", "#", "20912", true, 10.0, None)
-      val krystal = Athlete(3, "Krystal", "@", "#", "20910", false, 5.0, None)
-      val cristle = Athlete(4, "Cristle", "@", "#", "20005", false, 18.0, None)
+      val kris    = Athlete(1, "Kris", "@", "#", "20009", true, 20.0 / 7, None)
+      val chris   = Athlete(2, "Chris", "@", "#", "20912", true, 10.0 / 7, None)
+      val krystal = Athlete(3, "Krystal", "@", "#", "20910", false, 5.0 / 7, None)
+      val cristle = Athlete(4, "Cristle", "@", "#", "20005", false, 18.0 / 7, None)
 
       val athletes = List(chris, cristle, kris, krystal)
 
@@ -42,10 +42,10 @@ class FreezingTest extends AnyFreeSpec with Matchers:
         )
       given Polarities = (Nil, Nil)
 
-      val kris    = Athlete(1, "Kris", "@", "#", "20009", true, 20.0, None)
-      val chris   = Athlete(2, "Chris", "@", "#", "20912", true, 10.0, None)
-      val krystal = Athlete(3, "Krystal", "@", "#", "20910", false, 5.0, None)
-      val cristle = Athlete(4, "Cristle", "@", "#", "20005", false, 18.0, None)
+      val kris    = Athlete(1, "Kris", "@", "#", "20009", true, 20.0 / 7, None)
+      val chris   = Athlete(2, "Chris", "@", "#", "20912", true, 10.0 / 7, None)
+      val krystal = Athlete(3, "Krystal", "@", "#", "20910", false, 5.0 / 7, None)
+      val cristle = Athlete(4, "Cristle", "@", "#", "20005", false, 18.0 / 7, None)
 
       val athletes = List(chris, cristle, kris, krystal)
 
@@ -76,6 +76,28 @@ class FreezingTest extends AnyFreeSpec with Matchers:
     "should preclude antagonists" in {
       (List(Set(1L, 2L), Set(1L, 3L)), Nil).precludes(Set(2L, 3L)) shouldBe false
       (List(Set(1L, 2L), Set(1L, 3L)), Nil).precludes(Set(1L, 2L)) shouldBe true
+    }
+
+    "should read the registrations export" in {
+      given Args            = Args(priorWeight = 0.25)
+      val file              = java.io.File.createTempFile("registrations", ".csv")
+      file.deleteOnExit()
+      java.nio.file.Files.writeString(
+        file.toPath,
+        """athlete_id,first_name,last_name,email,discord,zip_code,captain,daily_points,prior_daily_points
+          |101,"Chris","O""Brien, Jr","c@example.org","chrisb","20009",yes,40.0,80.0
+          |202,"Kris","Kristey","k@example.org","","20912",no,0,
+          |""".stripMargin
+      )
+      val List(chris, kris) = file.readCsvWithHeader.get.toAthletes
+
+      chris.name shouldBe "Chris O\"Brien, Jr"
+      chris.discord shouldBe "chrisb"
+      chris.possibleCaptain shouldBe true
+      chris.points shouldBe 50.0
+      kris.priorDailyPoints shouldBe None
+      kris.zero shouldBe true
+      kris.willingCaptain shouldBe false
     }
   }
 end FreezingTest

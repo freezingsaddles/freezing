@@ -14,22 +14,17 @@ extension (self: CsvRows)
     self.map: row =>
       row.values.map(_.toLong).toSet
 
-  def toAthletePoints: AthletePoints =
-    self.map2: row =>
-      row.long("Athlete") -> row.double("Points")
-
-  def toAthletes(points: AthletePoints, prior: AthletePoints)(using args: Args): List[Athlete] =
+  def toAthletes(using args: Args): List[Athlete] =
     self.map: row =>
-      val id = row.long("Strava user ID")
       Athlete(
-        id,
-        row("First Name").trim + " " + row("Last Name").trim,
-        row("E-mail"),
-        row("Your user name on the Washington Area Bike Forum"),
-        row("Zip Code"),
-        row("Willing to be a team captain?").startsWith("Y"),
-        points.getOrElse(id, 0),
-        prior.get(id),
+        row.long("athlete_id"),
+        row("first_name").trim + " " + row("last_name").trim,
+        row("email"),
+        row("discord"),
+        row("zip_code"),
+        row("captain") == "yes",
+        row.double("daily_points"),
+        Option(row("prior_daily_points")).filter(_.nonEmpty).map(_.toDouble),
       )
 
 end extension
