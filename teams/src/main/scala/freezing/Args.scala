@@ -13,8 +13,11 @@ case class Args(
   zipCodesCsv: Option[File] = None,
   antagonistsCsv: Option[File] = None,
   couplesCsv: Option[File] = None,
-  priorWeight: Double = 0.5,
-  localityWeight: Double = 1.0,
+  priorWeight: Double = 0.25,
+  tolerance: Double = 0.02,
+  iterations: Int = 1_000_000,
+  temperature: Double = 10.0,
+  seed: Long = 0,
   minTeamSize: Int = 10,
 )
 
@@ -62,10 +65,18 @@ object Args:
         .text(s"prior seasons' weighting [0.0, 1.0] (default ${defaults.priorWeight})")
         .validate(x => ((x >= 0.0) && (x <= 1.0) either (()) or "Must be between 0.0 and 1.0").toEither)
         .optional(),
-      opt[Double]("localityWeight")
-        .action((x, c) => c.copy(localityWeight = x))
-        .text(s"locality weighting [0.0, ∞) (default ${defaults.localityWeight})")
+      opt[Double]("tolerance")
+        .action((x, c) => c.copy(tolerance = x))
+        .text(s"how far a team's points may stray from the target, as a fraction (default ${defaults.tolerance})")
         .validate(x => ((x >= 0.0) either (()) or "Must be non-negative").toEither)
+        .optional(),
+      opt[Int]("iterations")
+        .action((x, c) => c.copy(iterations = x))
+        .text(s"exchanges to try (default ${defaults.iterations})")
+        .optional(),
+      opt[Long]("seed")
+        .action((x, c) => c.copy(seed = x))
+        .text(s"random seed; another gives another assignment as good (default ${defaults.seed})")
         .optional()
     )
   end parser

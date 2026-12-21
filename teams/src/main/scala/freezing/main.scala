@@ -39,29 +39,25 @@ def attempt(args: Seq[String]): Try[Unit] = for
 
   _ <- args.outputMap.traverse(_.writeRows(assignment.mapRows, Assignment.MapHeaders))
 yield
-  val locality = assignment.teams.map(_.locality).average
+  val worst = assignment.teams.map(t => Math.abs(t.points - assignment.points) / assignment.points).max
   println(
-    s"Wrote ${args.outputCsv} (standard deviation ${assignment.standardDeviation}, locality ${locality}mi)"
+    f"Wrote ${args.outputCsv}: every team within ${worst * 100}%.1f%% of the target points, " +
+      f"players ${assignment.teams.map(_.locality).average}%.1fmi from their captains"
   )
-  println(
-    assignment.teams
-      .map(team => s"${team.points} / ${team.athletes.count(_.points == 0)} / ${team.locality.toInt}mi")
-      .zipWithIndex
-      .mkString("\n")
-  )
+  for (team, index) <- assignment.teams.zipWithIndex do
+    val off = (team.points - assignment.points) / assignment.points * 100
+    println(f"${index + 1}%3d: $off%+5.1f%% points, ${team.locality}%4.1fmi, ${team.zeroes} without points")
+  for team <- assignment.teams if summon[Polarities].precludes(team.ids) do
+    println(s"Antagonists share the team of ${team.captain}: there was no way to part them")
 end attempt
 
 def allocate(
   registrants: List[Athlete]
 )(using args: Args, polarities: Polarities, zipCodes: ZipCodes): Assignment =
-  val dc        = zipCodes("20500")
-  val locations = registrants.flatMap(r => zipCodes.get(r.zipCode)).filter(z => (z - dc) < 50).map(_.toCartesian)
-  val centroid  = (locations.suml / locations.size).toLatLong
-  println(s"Centroid $centroid")
-
   // We will discard all non-riders except those needed to make the team sizes even
   val riderCount = registrants.count(_.nonZero) // Folks have ridden this year
   val teamCount  = registrants.count(_.possibleCaptain).min(riderCount / args.minTeamSize)
+  if teamCount == 0 then throw Fatality("Not enough riders who have ridden and are willing to captain")
   val teamSize   = (riderCount).min(registrants.size) / (teamCount)
 
   // Take players and captains in registration order as long as they have some points by now
@@ -83,9 +79,7 @@ def allocate(
   val zeroAssignment = zeroes.foldRight(captainAssignment)(_ +: _)
 
   // Allocate heroes across the teams, strongest player to the weakest team
-  // Were this a perfect optimizer this initial allocation would not matter; as is, it has a random effect
   val initialAssignment = heroes.sortBy(_.points).foldRight(zeroAssignment)(_ +: _)
 
-  // Then engage in some optimising liaisons
-  Assignment.optimise(initialAssignment)
+  Optimiser.optimise(initialAssignment)
 end allocate
