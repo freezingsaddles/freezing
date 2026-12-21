@@ -12,14 +12,14 @@ lazy val freezebot = (project in file("."))
       "-java-output-version:21",
     ),
     libraryDependencies ++= Seq(
-      "ch.qos.logback"   % "logback-classic"   % "1.6.8",
+      "ch.qos.logback"   % "logback-classic"   % "1.6.10",
       "com.augustnagro" %% "magnum"            % "2.0.0",
       "com.lihaoyi"     %% "upickle"           % "4.4.3",
       "com.mysql"        % "mysql-connector-j" % "26.10.0",
       "org.log4s"       %% "log4s"             % "1.10.0",
       // Reads the web app's hashtag.yml for the tag to channel mapping.
       "org.snakeyaml"    % "snakeyaml-engine"  % "3.2",
-      "org.scalameta"   %% "munit"             % "1.3.6"   % Test,
+      "org.scalameta"   %% "munit"             % "1.3.7"   % Test,
       // In-process MySQL-compatible database for the sync tests.
       "com.h2database"   % "h2"                % "2.5.252" % Test,
     ),
