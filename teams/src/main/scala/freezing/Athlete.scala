@@ -1,29 +1,27 @@
 package freezing
 
-/** Model of athlete with points normalized to per day. */
+/** Model of athlete with points per day, this season's and over the prior seasons they rode. */
 case class Athlete(
   id: Long,
   name: String,
   email: String,
-  forumId: String,
+  discord: String,
   zipCode: String,
   willingCaptain: Boolean,
-  ytdPoints: Double,
-  priorPoints: Option[Double],
+  dailyPoints: Double,
+  priorDailyPoints: Option[Double],
 )(using args: Args):
   /** Effective daily points factoring in prior data if available */
-  val points: Double = priorPoints match
-    case Some(prior) =>
-      (ytdPoints / args.pointsDays) * (1.0 - args.priorWeight) + (prior / args.priorDays) * args.priorWeight
-    case None        =>
-      ytdPoints / args.pointsDays
+  val points: Double = priorDailyPoints match
+    case Some(prior) => dailyPoints * (1.0 - args.priorWeight) + prior * args.priorWeight
+    case None        => dailyPoints
 
   def possibleCaptain: Boolean = willingCaptain && nonZero
 
   def nonCaptain: Boolean = !possibleCaptain
 
   /** Is a zero pointer. */
-  def zero: Boolean = ytdPoints == 0
+  def zero: Boolean = dailyPoints == 0
 
   /** Is not a zero pointer. */
   def nonZero: Boolean = !zero
