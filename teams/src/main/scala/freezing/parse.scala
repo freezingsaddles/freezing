@@ -25,6 +25,7 @@ extension (self: CsvRows)
         row("captain") == "yes",
         row.double("daily_points"),
         Option(row("prior_daily_points")).filter(_.nonEmpty).map(_.toDouble),
+        row.get("prior_team").filter(_.nonEmpty).map(_.toLong),
       )
 
 end extension

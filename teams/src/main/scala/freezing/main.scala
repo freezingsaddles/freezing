@@ -39,14 +39,19 @@ def attempt(args: Seq[String]): Try[Unit] = for
 
   _ <- args.outputMap.traverse(_.writeRows(assignment.mapRows, Assignment.MapHeaders))
 yield
+  println(s"Seed ${args.seed}")
   val worst = assignment.teams.map(t => Math.abs(t.points - assignment.points) / assignment.points).max
   println(
     f"Wrote ${args.outputCsv}: every team within ${worst * 100}%.1f%% of the target points, " +
-      f"players ${assignment.teams.map(_.locality).average}%.1fmi from their captains"
+      f"players ${assignment.teams.map(_.locality).average}%.1fmi from their captains, " +
+      s"${assignment.teams.map(t => Optimiser.reunions(t.athletes)).sum} pairs of last season's teammates reunited"
   )
   for (team, index) <- assignment.teams.zipWithIndex do
     val off = (team.points - assignment.points) / assignment.points * 100
-    println(f"${index + 1}%3d: $off%+5.1f%% points, ${team.locality}%4.1fmi, ${team.zeroes} without points")
+    println(
+      f"${index + 1}%3d: $off%+5.1f%% points, ${team.locality}%4.1fmi, ${team.zeroes} without points, " +
+        s"${Optimiser.reunions(team.athletes)} reunions"
+    )
   for team <- assignment.teams if summon[Polarities].precludes(team.ids) do
     println(s"Antagonists share the team of ${team.captain}: there was no way to part them")
 end attempt

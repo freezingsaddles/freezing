@@ -17,7 +17,9 @@ case class Args(
   tolerance: Double = 0.02,
   iterations: Int = 1_000_000,
   temperature: Double = 10.0,
-  seed: Long = 0,
+  radius: Double = 2.0,
+  reunion: Double = 25.0,
+  seed: Long = java.time.Year.now.getValue,
   minTeamSize: Int = 10,
 )
 
@@ -70,13 +72,23 @@ object Args:
         .text(s"how far a team's points may stray from the target, as a fraction (default ${defaults.tolerance})")
         .validate(x => ((x >= 0.0) either (()) or "Must be non-negative").toEither)
         .optional(),
+      opt[Double]("radius")
+        .action((x, c) => c.copy(radius = x))
+        .text(s"miles from the captain within which every rider is as near as any other (default ${defaults.radius})")
+        .validate(x => ((x >= 0.0) either (()) or "Must be non-negative").toEither)
+        .optional(),
+      opt[Double]("reunion")
+        .action((x, c) => c.copy(reunion = x))
+        .text(s"miles each pair of last season's teammates costs a team (default ${defaults.reunion})")
+        .validate(x => ((x >= 0.0) either (()) or "Must be non-negative").toEither)
+        .optional(),
       opt[Int]("iterations")
         .action((x, c) => c.copy(iterations = x))
         .text(s"exchanges to try (default ${defaults.iterations})")
         .optional(),
       opt[Long]("seed")
         .action((x, c) => c.copy(seed = x))
-        .text(s"random seed; another gives another assignment as good (default ${defaults.seed})")
+        .text("random seed; another gives another assignment as good (default the year)")
         .optional()
     )
   end parser
