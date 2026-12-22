@@ -65,10 +65,12 @@ def allocate(
   if teamCount == 0 then throw Fatality("Not enough riders who have ridden and are willing to captain")
   val teamSize   = (riderCount).min(registrants.size) / (teamCount)
 
-  // Take players and captains in registration order as long as they have some points by now
-  val (athletes, stragglers) = registrants.sortBy(_.zero).splitAt(teamCount * teamSize)
-  val captains               = athletes.filter(_.possibleCaptain).take(teamCount)
-  val players                = athletes.filterNot(captains.contains)
+  // Take the captains first, so a late-registering captain isn't left waiting, then players in registration order
+  // as long as they have some points by now
+  val captains              = registrants.filter(_.possibleCaptain).take(teamCount)
+  val (players, stragglers) =
+    registrants.filterNot(captains.contains).sortBy(_.zero).splitAt(teamCount * (teamSize - 1))
+  val athletes              = captains ++ players
 
   val points = athletes.foldMap(_.points) / teamCount
   println(s"$teamCount teams, $teamSize athletes per team, target team points: $points")

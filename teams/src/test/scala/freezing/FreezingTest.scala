@@ -134,6 +134,25 @@ class FreezingTest extends AnyFreeSpec with Matchers:
       teamOf(far, 3) shouldBe teamOf(far, 4)
     }
 
+    "should take a captain who registered after the teams filled" in {
+      given Args       = Args(minTeamSize = 3)
+      given Polarities = (Nil, Nil)
+      val athletes     = List(
+        rider(1, "north", 10, captain = true),
+        rider(3, "north", 10),
+        rider(4, "north", 10),
+        rider(5, "south", 10),
+        rider(6, "south", 10),
+        rider(7, "south", 10),
+        rider(2, "south", 10, captain = true),
+      )
+      val assignment   = allocate(athletes)
+
+      assignment.teams.map(_.captain).toSet shouldBe Set(1L, 2L)
+      assignment.teams.map(_.size) shouldBe List(3, 3)
+      assignment.stragglers.map(_.id) shouldBe List(7L)
+    }
+
     "should give the same assignment for the same seed" in {
       given Args       = Args(minTeamSize = 2, seed = 42)
       given Polarities = (Nil, Nil)
