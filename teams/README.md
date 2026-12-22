@@ -6,9 +6,9 @@ riders living near their captain.
 Most of how teams finish can't be predicted: riders fade, get hurt or drop out, and in past seasons
 teams balanced to within a couple of percent in January still finished around 10% apart. So the
 solver treats points as a constraint rather than the goal. Every team's predicted points must be
-within a tolerance of the target, 2% by default, and within that it keeps riders as close to their
-captains as it can. Antagonists never share a team, couples are never split, and riders with no
-points yet are spread evenly.
+within a tolerance of the target, 2% by default, and within that it keeps riders near their
+captains and splits up last season's teammates. Antagonists never share a team, couples are never
+split, and riders with no points yet are spread evenly.
 
 ## Install scala build tool
 
@@ -48,6 +48,15 @@ only balances the points. `--map` writes a map file, suitable for upload to Goog
 sbt "run --registrations registrations.csv --zipCodes US.csv --out assignments.csv --map map.csv"
 ```
 
+### Radius and reunions
+
+Riders within `--radius` miles of their captain, 2 by default, are all as near as each other, so
+teams mix within that distance rather than packing in the nearest neighbours. Beyond it, each mile
+counts against the team.
+
+Each pair of riders who rode for the same competition team last season costs the team `--reunion`
+miles, 25 by default. Raise it to split old teams further apart; 0 ignores last season.
+
 ### Antagonists and couples
 
 Should some individuals wish to avoid co-teaming, specify an antagonists CSV; should some wish to be
@@ -59,8 +68,9 @@ sbt "run --registrations registrations.csv --zipCodes US.csv --antagonists antag
 
 ### Another assignment
 
-The search is random but seeded, so a run gives the same assignment every time. Another `--seed`
-gives another assignment that is just as good. `--iterations` sets how long it searches, a million
+The search is random but seeded, by default with the year, so a run gives the same assignment every
+time that year and a different one the next. Another `--seed` gives another assignment that is just
+as good. `--iterations` sets how long it searches, a million
 exchanges by default, which takes a few seconds.
 
 ## CSV format
@@ -72,14 +82,15 @@ The CSVs need headers.
 [registrations.sql](registrations.sql) exports them from the database, in registration order:
 
 ```
-athlete_id,first_name,last_name,email,discord,zip_code,captain,daily_points,prior_daily_points
-101,"Chris","Christofferson","chris@example.org","chrisc","12345",yes,41.25,38.7
-202,"Kris","Kristey","kris@example.org","","54321",no,0,
+athlete_id,first_name,last_name,email,discord,zip_code,captain,daily_points,prior_daily_points,prior_team
+101,"Chris","Christofferson","chris@example.org","chrisc","12345",yes,41.25,38.7,1343049
+202,"Kris","Kristey","kris@example.org","","54321",no,0,,
 ```
 
 `daily_points` is this season's points so far over the days so far; `prior_daily_points` is the
 points over the days of the prior seasons the rider rode, blank if they rode none. A season's
-length is the most days anyone rode in it.
+length is the most days anyone rode in it. `prior_team` is the competition team the rider rode for
+last season, blank if none.
 
 ### Zip codes
 

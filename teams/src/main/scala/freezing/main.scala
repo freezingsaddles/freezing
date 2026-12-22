@@ -39,14 +39,19 @@ def attempt(args: Seq[String]): Try[Unit] = for
 
   _ <- args.outputMap.traverse(_.writeRows(assignment.mapRows, Assignment.MapHeaders))
 yield
+  println(s"Seed ${args.seed}")
   val worst = assignment.teams.map(t => Math.abs(t.points - assignment.points) / assignment.points).max
   println(
     f"Wrote ${args.outputCsv}: every team within ${worst * 100}%.1f%% of the target points, " +
-      f"players ${assignment.teams.map(_.locality).average}%.1fmi from their captains"
+      f"players ${assignment.teams.map(_.locality).average}%.1fmi from their captains, " +
+      s"${assignment.teams.map(t => Optimiser.reunions(t.athletes)).sum} pairs of last season's teammates reunited"
   )
   for (team, index) <- assignment.teams.zipWithIndex do
     val off = (team.points - assignment.points) / assignment.points * 100
-    println(f"${index + 1}%3d: $off%+5.1f%% points, ${team.locality}%4.1fmi, ${team.zeroes} without points")
+    println(
+      f"${index + 1}%3d: $off%+5.1f%% points, ${team.locality}%4.1fmi, ${team.zeroes} without points, " +
+        s"${Optimiser.reunions(team.athletes)} reunions"
+    )
   for team <- assignment.teams if summon[Polarities].precludes(team.ids) do
     println(s"Antagonists share the team of ${team.captain}: there was no way to part them")
 end attempt
@@ -60,10 +65,12 @@ def allocate(
   if teamCount == 0 then throw Fatality("Not enough riders who have ridden and are willing to captain")
   val teamSize   = (riderCount).min(registrants.size) / (teamCount)
 
-  // Take players and captains in registration order as long as they have some points by now
-  val (athletes, stragglers) = registrants.sortBy(_.zero).splitAt(teamCount * teamSize)
-  val captains               = athletes.filter(_.possibleCaptain).take(teamCount)
-  val players                = athletes.filterNot(captains.contains)
+  // Take the captains first, so a late-registering captain isn't left waiting, then players in registration order
+  // as long as they have some points by now
+  val captains              = registrants.filter(_.possibleCaptain).take(teamCount)
+  val (players, stragglers) =
+    registrants.filterNot(captains.contains).sortBy(_.zero).splitAt(teamCount * (teamSize - 1))
+  val athletes              = captains ++ players
 
   val points = athletes.foldMap(_.points) / teamCount
   println(s"$teamCount teams, $teamSize athletes per team, target team points: $points")

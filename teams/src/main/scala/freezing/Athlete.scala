@@ -1,6 +1,8 @@
 package freezing
 
-/** Model of athlete with points per day, this season's and over the prior seasons they rode. */
+/** Model of athlete with points per day, this season's and over the prior seasons they rode, and the team they rode for
+  * last season.
+  */
 case class Athlete(
   id: Long,
   name: String,
@@ -10,6 +12,7 @@ case class Athlete(
   willingCaptain: Boolean,
   dailyPoints: Double,
   priorDailyPoints: Option[Double],
+  priorTeam: Option[Long] = None,
 )(using args: Args):
   /** Effective daily points factoring in prior data if available */
   val points: Double = priorDailyPoints match

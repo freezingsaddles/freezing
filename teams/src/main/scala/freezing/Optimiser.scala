@@ -4,8 +4,8 @@ import scala.util.Random
 
 /** Simulated annealing over exchanges of players between teams. Points are a constraint, not the goal: within
   * `tolerance` of the target team points every assignment is as good as any other, so the search spends that freedom
-  * keeping players near their captains. Antagonists never share a team, couples never split, and no-pointers stay
-  * spread evenly across the teams.
+  * keeping players within `radius` of their captains and parting last season's teammates. Antagonists never share a
+  * team, couples never split, and no-pointers stay spread evenly across the teams.
   */
 object Optimiser:
 
@@ -17,6 +17,10 @@ object Optimiser:
 
   /** Zip codes further than this from the captain are taken to be bogus. */
   private final val MaxMiles = 50.0
+
+  /** Pairs of athletes who were teammates last season. */
+  def reunions(athletes: Seq[Athlete]): Int =
+    athletes.flatMap(_.priorTeam).groupBy(identity).values.map(team => team.size * (team.size - 1) / 2).sum
 
   def optimise(
     assignment: Assignment
@@ -46,7 +50,7 @@ object Optimiser:
         val miles = for
           home    <- zipCodes.get(player.zipCode)
           captain <- team.athletes.find(_.id == team.captain).flatMap(c => zipCodes.get(c.zipCode))
-        yield (home - captain).min(MaxMiles)
+        yield ((home - captain).min(MaxMiles) - args.radius).max(0)
         miles.getOrElse(0.0)
 
     val captains     = teams.map(team => team.athletes.find(_.id == team.captain).get)
@@ -58,7 +62,8 @@ object Optimiser:
       val excess   = (Math.abs(points - target) / target - args.tolerance).max(0) * 100
       val ids      = members.map(players(_).id).toSet + captains(t).id
       val conflict = polarities.antagonists.count(a => (ids & a).size > 1)
-      members.map(distance(_)(t)).sum + PointsPenalty * excess * excess + AntagonismPenalty * conflict
+      members.map(distance(_)(t)).sum + PointsPenalty * excess * excess + AntagonismPenalty * conflict +
+        args.reunion * reunions(captains(t) +: members.map(players))
 
     def zeroesOk(t: Int, members: Vector[Int]): Boolean =
       val z = members.count(players(_).zero) + (if captains(t).zero then 1 else 0)
