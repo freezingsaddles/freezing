@@ -9,6 +9,7 @@
 --
 -- A season's length, so far or in all, is the most days anyone rode in it. The
 -- prior team is the competition team the rider rode for last season, if any.
+-- Friends, including riders who said they won't play after all, are left out.
 select 'athlete_id,first_name,last_name,email,discord,zip_code,captain,daily_points,prior_daily_points,prior_team';
 
 select concat_ws(',',
@@ -46,4 +47,5 @@ left join athlete_seasons T
   on T.athlete_id = R.athlete_id
   and T.year = (select max(year) from athlete_seasons)
   and T.team_rank is not null
+where not coalesce(A.friend, false)
 order by R.registered_at;
