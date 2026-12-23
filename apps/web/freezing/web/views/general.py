@@ -7,7 +7,6 @@ Created on Feb 10, 2013.
 import time
 from datetime import datetime, timedelta
 from re import findall, fullmatch, sub
-from typing import Literal
 
 from flask import (
     Blueprint,
@@ -22,6 +21,7 @@ from flask.typing import ResponseReturnValue
 from sqlalchemy import text
 from stravalib import Client
 from stravalib.exc import Fault
+from stravalib.protocol import Scope
 
 from freezing.common import allocation, teams
 from freezing.common.seasons import (
@@ -483,29 +483,36 @@ def login_page(state: str | None = None) -> str:
     The state comes back to :func:`authorization` to say where the rider goes
     once logged in.
     """
-    # Forced, Strava asks again which account and what it may read.
-    approval_prompt: Literal["auto", "force"] = (
-        "force" if "reconnect" in request.args else "auto"
-    )
-    c = Client()
-    public_url = c.authorization_url(
-        client_id=config.STRAVA_CLIENT_ID,
-        redirect_uri=url_for("general.authorization", _external=True),
-        approval_prompt=approval_prompt,
-        scope=["read", "activity:read", "profile:read_all"],
-        state=state,
-    )
-    private_url = c.authorization_url(
-        client_id=config.STRAVA_CLIENT_ID,
-        redirect_uri=url_for("general.authorization", _external=True),
-        approval_prompt=approval_prompt,
-        scope=["read_all", "activity:read_all", "profile:read_all"],
-        state=state,
-    )
+    public_url, private_url = _authorize_urls(state)
     return render_template(
         "authorize.html",
         public_authorize_url=public_url,
         private_authorize_url=private_url,
+    )
+
+
+def _authorize_urls(state: str | None) -> tuple[str, str]:
+    """
+    Strava's authorization addresses for public and for private rides.
+
+    Strava is always made to show its permissions: otherwise a rider who has
+    connected before is waved through with what they chose then, whichever
+    button they pressed here.
+    """
+    c = Client()
+
+    def url(scope: list[Scope]) -> str:
+        return c.authorization_url(
+            client_id=config.STRAVA_CLIENT_ID,
+            redirect_uri=url_for("general.authorization", _external=True),
+            approval_prompt="force",
+            scope=scope,
+            state=state,
+        )
+
+    return (
+        url(["read", "activity:read", "profile:read_all"]),
+        url(["read_all", "activity:read_all", "profile:read_all"]),
     )
 
 
@@ -565,30 +572,7 @@ def register():
     no_activity = athlete is not None and athlete.activity_access is False
     if no_activity and not profile:
         profile = "activity"
-    # Strava only shows its permissions again when forced to; otherwise a rider
-    # reconnecting keeps the ones they chose before.
-    reconnect = profile in (
-        "missing",
-        "activity",
-        "blank",
-        "account",
-    )
-    approval_prompt = "force" if reconnect else "auto"
-    c = Client()
-    public_url = c.authorization_url(
-        client_id=config.STRAVA_CLIENT_ID,
-        redirect_uri=url_for(".authorization", _external=True),
-        approval_prompt=approval_prompt,
-        scope=["read", "activity:read", "profile:read_all"],
-        state="register",
-    )
-    private_url = c.authorization_url(
-        client_id=config.STRAVA_CLIENT_ID,
-        redirect_uri=url_for(".authorization", _external=True),
-        approval_prompt=approval_prompt,
-        scope=["read_all", "activity:read_all", "profile:read_all"],
-        state="register",
-    )
+    public_url, private_url = _authorize_urls("register")
     if config.ENVIRONMENT == "localdev":
         private_url = public_url = url_for(".authorization", state="register")
 
