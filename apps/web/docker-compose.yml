@@ -47,7 +47,6 @@ services:
       LETSENCRYPT_HOST: ${FREEZING_WEB_FQDN:-localhost.localdomain}
       LOG_LEVEL: ${LOG_LEVEL:-DEBUG}
       MAIN_TEAM: ${MAIN_TEAM:-324147}
-      OBSERVER_TEAMS: ${OBSERVER_TEAMS:-5678,9013}
       REGISTRATION_SITE: ${REGISTRATION_SITE:-https://freezingsaddles.info/}
       SECRET_KEY: ${SECRET_KEY:-e6c07402-0307-11e8-b087-000000000000}  # yamllint disable-line
       SQLALCHEMY_URL: "mysql+pymysql://${MYSQL_USER:-freezing}:${MYSQL_PASSWORD:-zeer0}@freezing-db-dev/${MYSQL_DATABASE:-freezing}?charset=utf8mb4&binary_prefix=true"  # yamllint disable-line

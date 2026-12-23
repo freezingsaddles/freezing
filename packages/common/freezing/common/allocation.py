@@ -10,7 +10,6 @@ on which: riders moved between teams after the start change clubs, and the
 spreadsheet is not sent again.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
@@ -25,8 +24,72 @@ def competition_teams(session: Session) -> list[int]:
     ]
 
 
+def has_club_leaderboard(team: Team | None, main_team: int | None) -> bool:
+    """
+    Say whether the club is one a rider added for a leaderboard of its own.
+
+    Its riders are kept off the competition's leaderboards unless they are on a
+    team too. The main club leaves those leaderboards when the teams are
+    announced, but is no such club.
+    """
+    return team is not None and team.leaderboard_exclude and team.id != main_team
+
+
+def club_leaderboards(session: Session, main_team: int | None) -> list[int]:
+    """Club ids of the clubs riders have added for leaderboards of their own."""
+    return [
+        id_
+        for (id_,) in session.query(Team.id)
+        .filter(Team.leaderboard_exclude, Team.id != main_team)
+        .all()
+    ]
+
+
+def announced(session: Session) -> bool:
+    """Say whether the allocation names riders beyond the captains."""
+    return (
+        session.query(TeamAllocation).filter(TeamAllocation.captain.is_(False)).first()
+        is not None
+    )
+
+
+def off_leaderboard(session: Session, main_team: int | None) -> list[int]:
+    """
+    Club ids whose riders are left off the competition's leaderboards.
+
+    The added clubs, and the main club once the teams are announced, so that
+    the waitlist drops off.
+    """
+    clubs = club_leaderboards(session, main_team)
+    if main_team is not None and announced(session):
+        clubs.append(main_team)
+    return clubs
+
+
 class LinkError(ValueError):
-    """The club can't be this team's."""
+    """The club can't be this team's, or have a leaderboard of its own."""
+
+
+def add_club_leaderboard(session: Session, club, *, main_team: int | None) -> Team:
+    """
+    Give the club a leaderboard of its own, recording its members from now on.
+
+    :param club: The Strava club, as ``stravalib`` lists the rider's clubs.
+    :raise LinkError: for the main club or a competition team's.
+    """
+    team = session.get(Team, club.id)
+    if club.id == main_team:
+        raise LinkError(f"{club.name} is the main club")
+    if team is not None and team.number is not None:
+        raise LinkError(f"{club.name} is Team #{team.number}'s club")
+    if team is None:
+        team = Team(id=club.id)
+        session.add(team)
+    team.name = club.name
+    team.cover_photo = getattr(club, "cover_photo", None)
+    team.profile_photo = getattr(club, "profile", None)
+    team.leaderboard_exclude = True
+    return team
 
 
 def link_club(
@@ -34,19 +97,18 @@ def link_club(
     number: int,
     club,
     *,
-    observer_teams: Iterable[int] = (),
     main_team: int | None = None,
 ) -> Team:
     """
     Make the club team ``number``'s, in place of any club linked before.
 
     :param club: The Strava club, as ``stravalib`` lists the captain's clubs.
-    :raise LinkError: for the main club, an observer club, or a club another
-        team has linked.
+    :raise LinkError: for the main club, a club with a leaderboard of its own,
+        or a club another team has linked.
     """
-    if club.id == main_team or club.id in set(observer_teams):
-        raise LinkError(f"{club.name} is not a competition team's club")
     team = session.get(Team, club.id)
+    if club.id == main_team or has_club_leaderboard(team, main_team):
+        raise LinkError(f"{club.name} is not a competition team's club")
     if team is not None and team.number not in (None, number):
         raise LinkError(f"{club.name} is already Team #{team.number}'s club")
     for old in session.query(Team).filter(Team.number == number).all():

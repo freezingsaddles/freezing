@@ -101,8 +101,9 @@ class Athlete(StravaEntity):
     clubs: Mapped[list["Team"]] = orm.relationship("Team", secondary="athlete_clubs")
 
 
-# Every configured club an athlete is in, their team among them. Observer clubs
-# have leaderboards of their own, so riders on a real team can be in one too.
+# Every club we follow that an athlete is in, their team among them. Clubs that
+# riders added have leaderboards of their own, so riders on a real team can be
+# in one too.
 athlete_clubs = Table(
     "athlete_clubs",
     Base.metadata,

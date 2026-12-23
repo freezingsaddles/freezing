@@ -60,6 +60,10 @@ def team():
     if alloc is None or not alloc.captain:
         return redirect(url_for("general.index"))
     linked = meta.scoped_session().query(Team).filter_by(number=alloc.team_number)
+    taken = {
+        config.MAIN_TEAM,
+        *allocation.club_leaderboards(meta.scoped_session(), config.MAIN_TEAM),
+    }
     error = None
     clubs = []
     all_clubs = []
@@ -68,11 +72,7 @@ def team():
         all_clubs = list(client.get_athlete_clubs())
         # Strava numbers clubs as they are made, so the newest comes first.
         clubs = sorted(
-            (
-                c
-                for c in all_clubs
-                if c.id != config.MAIN_TEAM and c.id not in config.OBSERVER_TEAMS
-            ),
+            (c for c in all_clubs if c.id not in taken),
             key=lambda c: c.id,
             reverse=True,
         )
@@ -81,10 +81,7 @@ def team():
         error = "Strava wouldn't tell us your clubs just now. Please try again."
 
     if request.method == "POST" and not error:
-        # Nothing else stops another site posting here on a captain's behalf.
-        origin = request.headers.get("Origin")
-        if origin and urlsplit(origin).netloc != request.host:
-            abort(403)
+        _same_origin()
         club = next((c for c in clubs if str(c.id) == request.form.get("club")), None)
         if club is None:
             error = "That isn't one of your clubs on Strava."
@@ -94,7 +91,6 @@ def team():
                     meta.scoped_session(),
                     alloc.team_number,
                     club,
-                    observer_teams=config.OBSERVER_TEAMS,
                     main_team=config.MAIN_TEAM,
                 )
             except allocation.LinkError as e:
@@ -122,6 +118,69 @@ def team():
         clubs=clubs,
         error=error,
     )
+
+
+@blueprint.route("/clubs", methods=["GET", "POST"])
+@requires_auth
+def clubs():
+    """
+    Let a registered rider give one of their Strava clubs a leaderboard of its own.
+
+    The club's members are recorded from then on: the rider now, the rest as the
+    hourly athlete sync reaches them.
+    """
+    athlete = g.athlete
+    if not athlete.registered or athlete.friend:
+        return redirect(url_for("people.people_show_person", user_id=athlete.id))
+    taken = {
+        config.MAIN_TEAM,
+        *allocation.competition_teams(meta.scoped_session()),
+        *allocation.club_leaderboards(meta.scoped_session(), config.MAIN_TEAM),
+    }
+    error = None
+    clubs = []
+    all_clubs = []
+    try:
+        client = data.strava_client(athlete)
+        all_clubs = list(client.get_athlete_clubs())
+        clubs = sorted(
+            (c for c in all_clubs if c.id not in taken), key=lambda c: c.name.lower()
+        )
+    except Exception:
+        logging.exception(f"Could not list athlete {athlete.id}'s clubs")
+        error = "Strava wouldn't tell us your clubs just now. Please try again."
+
+    if request.method == "POST" and not error:
+        _same_origin()
+        club = next((c for c in clubs if str(c.id) == request.form.get("club")), None)
+        if club is None:
+            error = "That isn't one of your clubs on Strava, or it already has a leaderboard."
+        else:
+            try:
+                allocation.add_club_leaderboard(
+                    meta.scoped_session(), club, main_team=config.MAIN_TEAM
+                )
+            except allocation.LinkError as e:
+                error = str(e)
+            else:
+                logging.info(f"Athlete {athlete.id} added club {club.id}")
+                try:
+                    strava_athlete = client.get_athlete()
+                    strava_athlete.clubs = all_clubs
+                    data.register_athlete_team(strava_athlete, athlete)
+                except (MultipleTeamsError, NoTeamsError) as e:
+                    logging.info(f"Athlete {athlete.id} has no team: {e}")
+                meta.scoped_session().commit()
+                return redirect(url_for("pointless.club", team_id=club.id))
+
+    return render_template("user/clubs.html", clubs=clubs, error=error)
+
+
+def _same_origin():
+    """Refuse a form another site posted on the athlete's behalf."""
+    origin = request.headers.get("Origin")
+    if origin and urlsplit(origin).netloc != request.host:
+        abort(403)
 
 
 @blueprint.route("/refetch_ride_photos", methods=["POST"])

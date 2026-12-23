@@ -7,8 +7,12 @@ from sqlalchemy.orm import Session
 
 from freezing.common.allocation import (
     LinkError,
+    add_club_leaderboard,
+    club_leaderboards,
     competition_teams,
+    has_club_leaderboard,
     link_club,
+    off_leaderboard,
     team_prompt,
     waiting,
 )
@@ -77,9 +81,49 @@ def test_a_club_is_one_teams_only(session):
 
 
 @pytest.mark.parametrize("club_id", [MAIN, OBSERVERS])
-def test_main_and_observer_clubs_are_not_teams(session, club_id):
+def test_main_and_leaderboard_clubs_are_not_teams(session, club_id):
+    add_club_leaderboard(session, club(OBSERVERS), main_team=MAIN)
+    session.flush()
     with pytest.raises(LinkError):
-        link_club(session, 3, club(club_id), observer_teams=[OBSERVERS], main_team=MAIN)
+        link_club(session, 3, club(club_id), main_team=MAIN)
+
+
+def test_adding_a_club_gives_it_a_leaderboard(session):
+    team = add_club_leaderboard(session, club(OBSERVERS, "Ringers"), main_team=MAIN)
+    session.flush()
+    assert (team.name, team.leaderboard_exclude, team.number) == ("Ringers", True, None)
+    assert has_club_leaderboard(team, MAIN)
+    assert club_leaderboards(session, MAIN) == [OBSERVERS]
+    assert competition_teams(session) == []
+
+
+def test_a_former_teams_club_can_be_added(session):
+    link_club(session, 3, club(10))
+    link_club(session, 3, club(11))
+    session.flush()
+    add_club_leaderboard(session, club(10), main_team=MAIN)
+    session.flush()
+    assert club_leaderboards(session, MAIN) == [10]
+
+
+@pytest.mark.parametrize("club_id", [MAIN, 10])
+def test_main_and_team_clubs_cannot_be_added(session, club_id):
+    link_club(session, 3, club(10))
+    session.flush()
+    with pytest.raises(LinkError):
+        add_club_leaderboard(session, club(club_id), main_team=MAIN)
+
+
+def test_the_main_club_leaves_the_leaderboards_when_teams_are_announced(session):
+    session.add(Team(id=MAIN, name="Main", leaderboard_exclude=True))
+    add_club_leaderboard(session, club(OBSERVERS), main_team=MAIN)
+    rider(session, 5, 1, captain=True)
+    assert off_leaderboard(session, MAIN) == [OBSERVERS]
+    rider(session, 6, 1)
+    assert sorted(off_leaderboard(session, MAIN)) == [MAIN, OBSERVERS]
+    # Off the leaderboards, the main club is still no club leaderboard.
+    assert club_leaderboards(session, MAIN) == [OBSERVERS]
+    assert not has_club_leaderboard(session.get(Team, MAIN), MAIN)
 
 
 def test_no_allocation_no_prompt(session):

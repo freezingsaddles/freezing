@@ -66,9 +66,6 @@ class Config:
         default="",
         postprocessor=lambda val: parse_instant(val) if val else None,
     )
-    OBSERVER_TEAMS: list[int] = env(
-        "OBSERVER_TEAMS", cast=list, subcast=int, default=[]
-    )
     # The home page's registration card shows from here until the competition
     # starts, and the header's Register link until it ends; unset, neither
     # shows. /register is reachable either way.

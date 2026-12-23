@@ -37,7 +37,9 @@ def register_athlete_team(strava_athlete, athlete_model):
         strava_athlete,
         athlete_model,
         competition_teams=allocation.competition_teams(meta.scoped_session()),
-        observer_teams=config.OBSERVER_TEAMS,
+        observer_teams=allocation.off_leaderboard(
+            meta.scoped_session(), config.MAIN_TEAM
+        ),
         main_team=config.MAIN_TEAM,
     )
 
