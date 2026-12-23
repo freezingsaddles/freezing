@@ -315,7 +315,10 @@
             {% if merch_store_url %}
                 <div id="merch" class="d-flex flex-column">
                     <a rel="noreferrer" target="_blank" href="{{ merch_store_url }}">
-                        <img src="/img/merch.avif" alt="Freezing Saddles merch" />
+                        <img src="/img/merch.avif"
+                             width="1771"
+                             height="502"
+                             alt="Freezing Saddles merch" />
                     </a>
                     <div class="text-center text-muted pt-2">
                         {% if merch_store_end %}
@@ -603,7 +606,6 @@
         $('#expand-map').click(e => {
             e.preventDefault();
             $('body').toggleClass('map-expanded');
-            map.invalidateSize();
             $('#map')[0].scrollIntoView({block: 'center'});
         });
     }

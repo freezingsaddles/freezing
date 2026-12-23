@@ -21,6 +21,8 @@ function add_basemap(map) {
     style: 'https://basemaps.cartocdn.com/gl/' + style + '/style.json?key=cb1_25fo_1_2f0e687e9c1f7729ab0666b9',
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
   }).addTo(map);
+  // Leaflet only notices the window resizing, not its box growing as the page settles.
+  new ResizeObserver(() => map.invalidateSize()).observe(map.getContainer());
 }
 
 // Where riders live, as [lat, lon, riders] at zip code centres: a haze, not
