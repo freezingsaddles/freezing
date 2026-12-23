@@ -109,7 +109,6 @@ This component is designed to run as a container and should be configured with e
 * `SQLALCHEMY_URL`: The URL to the database.
 * `STRAVA_CLIENT_ID`: The ID of the Strava application.
 * `STRAVA_CLIENT_SECRET`: Secret key for the app (available from App settings page in Strava)
-* `OBSERVER_TEAMS`: Comma-separated list of team (Strava club) IDs for teams outside the main competition. Each gets its own leaderboard at `/pointless/club/<id>`; to link it from the header, add `url: /pointless/club/<id>` to `leaderboards/pointless.yml`. Riders who belong only to an observer team are left off the main leaderboards. A rider can belong to an observer team and a main competition team at the same time.
 * `START_DATE`: The beginning of the competition.
 * `END_DATE`: The end of the competition.
 * `MERCH_STORE_URL`, `MERCH_STORE_END_DATE`: The merch store, which the home page advertises and `/merch` redirects to until the end date. Unset, neither does.
@@ -122,9 +121,17 @@ team's club once it is linked. The linked clubs are the competition's teams; fro
 then on Strava club membership alone says who is on which, so riders moved after
 the start just change clubs. Anyone in a competition team's club sees no banner.
 
+Club leaderboards are not configured either. A registered rider can give any of
+their Strava clubs a leaderboard of its own from their profile, at `/my/clubs`; it
+is at `/pointless/club/<id>`, and to link it from the header, add
+`url: /pointless/club/<id>` to `leaderboards/pointless.yml`. Riders who belong
+only to such a club are left off the main leaderboards, and so is the main club
+once the team allocation names riders beyond the captains, which drops the
+waitlist off. To take a club's leaderboard away, delete its row from `teams`.
+
 Changing *all* these values is not necessary for a basic development setup. However, you should ensure these items are set appropriately:
 
-* `MAIN_TEAM` and any `OBSERVER_TEAMS`, if you are loading an archived database. The competition's teams are the rows of `teams` with a `number`; an archived database has none, so number them with `update teams set number = ... where id = ...`.
+* `MAIN_TEAM`, if you are loading an archived database. The competition's teams are the rows of `teams` with a `number`; an archived database has none, so number them with `update teams set number = ... where id = ...`.
 * `SQLALCHEMY_URL` database credentials, if you are are using something other than the default Docker Compose setup.
 * Strava client API credentials, if you want to test athlete registration and authorization. (You don't have to do this to test user pages, see the [impersonation feature](https://github.com/freezingsaddles/freezing-web/pull/332))
 * The start and end dates for the competition.

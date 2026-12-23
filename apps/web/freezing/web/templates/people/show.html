@@ -203,12 +203,12 @@
                     </li>
                 {% endfor %}
             </ul>
-            {% if data.other_teams %}
-                <h5 class="ps-2 mt-3 mt-lg-4">Other Teams</h5>
+            {% if data.other_teams or data.can_add_club %}
+                <h5 class="ps-2 mt-3 mt-lg-4">Club Leaderboards</h5>
                 <ul class="list-group">
                     {% for other in data.other_teams %}
                         <li class="list-group-item">
-                            {% if other.id in data.observer_teams %}
+                            {% if other.id in data.club_leaderboards %}
                                 <a href="/pointless/club/{{ other.id }}"
                                    class="hover-underline">{{ other.name }}</a>
                             {% else %}
@@ -217,6 +217,12 @@
                             {% endif %}
                         </li>
                     {% endfor %}
+                    {% if data.can_add_club %}
+                        <li class="list-group-item">
+                            <a href="/my/clubs"
+                               class="hover-underline">Add another club</a>
+                        </li>
+                    {% endif %}
                 </ul>
             {% endif %}
         </div>

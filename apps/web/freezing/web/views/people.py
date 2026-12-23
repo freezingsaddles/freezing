@@ -14,6 +14,7 @@ from flask import (
 )
 from sqlalchemy import case, delete, distinct, func, text
 
+from freezing.common import allocation
 from freezing.model import meta
 from freezing.model.orm import Athlete, AthleteSeason, Team
 from freezing.web import config, data
@@ -183,7 +184,12 @@ def people_show_person(user_id):
             "environment": config.ENVIRONMENT,
             "my_tribes": my_tribes,
             "other_teams": other_teams,
-            "observer_teams": config.OBSERVER_TEAMS,
+            "club_leaderboards": allocation.club_leaderboards(
+                meta.scoped_session(), config.MAIN_TEAM
+            ),
+            "can_add_club": session.get("athlete_id") == our_user.id
+            and our_user.registered
+            and not our_user.friend,
             "team": our_team,
             "stats": stats,
             "season_days": max(

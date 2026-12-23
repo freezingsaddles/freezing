@@ -4,6 +4,7 @@ from math import ceil
 from flask import Blueprint, abort, render_template
 from sqlalchemy import text
 
+from freezing.common import allocation
 from freezing.model import meta
 from freezing.model.orm import Team
 from freezing.web import config
@@ -127,7 +128,7 @@ def teams_show_team(team_id):
     return render_template(
         "teams/show.html",
         team=our_team,
-        club=our_team.id in config.OBSERVER_TEAMS,
+        club=allocation.has_club_leaderboard(our_team, config.MAIN_TEAM),
         members=list(members),
         stats=stats,
         mosaic=mosaic,

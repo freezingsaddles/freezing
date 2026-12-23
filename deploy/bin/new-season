@@ -62,9 +62,9 @@ def rolled_env(text, main_team, year):
             line = re.sub(rf"\b{year}\b", str(year + 1), line)
         elif key == "MAIN_TEAM":
             line = f"MAIN_TEAM={main_team}\n"
-        elif key in ("OBSERVER_TEAMS", "END_DATE"):
+        elif key == "END_DATE":
             line = f"{key}=\n"
-        elif key == "TEAMS":
+        elif key in ("TEAMS", "OBSERVER_TEAMS"):
             continue
         out.append(line)
     return "".join(out)
@@ -183,12 +183,13 @@ def main():
     else:
         print("  (no rides, so nothing to archive or deauthorize)")
     print("  empty the season's tables and add the main team")
-    for key in ("START_DATE", "REGISTRATION_DATE", "MAIN_TEAM", "OBSERVER_TEAMS"):
+    for key in ("START_DATE", "REGISTRATION_DATE", "MAIN_TEAM"):
         print(f"  {key}: {env.get(key, '')!r} -> {new_env.get(key, '')!r}")
     if env.get("END_DATE"):
         print("  END_DATE: cleared, so the season ends with winter")
-    if "TEAMS" in env:
-        print("  TEAMS: removed, as the teams come from the database")
+    for key in ("TEAMS", "OBSERVER_TEAMS"):
+        if key in env:
+            print(f"  {key}: removed, as the teams and clubs come from the database")
     print(f"  backups go in {BACKUPS}, as {db.user} on {db.host}")
     if input("Go ahead? [y/N] ").strip().lower() not in ("y", "yes"):
         fail("nothing done")

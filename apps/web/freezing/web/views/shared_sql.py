@@ -2,6 +2,9 @@
 
 from sqlalchemy import text
 
+from freezing.common.allocation import has_club_leaderboard
+from freezing.model import meta
+from freezing.model.orm import Team
 from freezing.web.config import config
 
 
@@ -9,9 +12,11 @@ def team_riders(team_id: int) -> str:
     """
     Return SQL selecting the ids of the riders a team's pages cover, by :team_id.
 
-    An observer club's are all its members, some of whom ride for other teams.
+    A club leaderboard's are all the club's members, some of whom ride for
+    teams.
     """
-    if team_id in config.OBSERVER_TEAMS:
+    team = meta.scoped_session().get(Team, team_id)
+    if has_club_leaderboard(team, config.MAIN_TEAM):
         return "select athlete_id from athlete_clubs where team_id = :team_id"
     return "select id from athletes where team_id = :team_id"
 

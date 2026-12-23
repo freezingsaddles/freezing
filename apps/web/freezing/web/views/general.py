@@ -510,8 +510,8 @@ def login_page(state: str | None = None) -> str:
 
 
 def _competition_team(team: Team | None) -> Team | None:
-    """Return the team unless it is an observer club, which is no way in."""
-    return None if team is None or team.id in config.OBSERVER_TEAMS else team
+    """Return the team unless it is a club leaderboard, which is no way in."""
+    return None if allocation.has_club_leaderboard(team, config.MAIN_TEAM) else team
 
 
 def _refresh_team(athlete: Athlete) -> Team | None:

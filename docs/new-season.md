@@ -26,8 +26,8 @@ It says what it is about to do and asks before doing any of it:
   [year-start.sql](../deploy/sql/year-start.sql) and adds the main club to
   `teams`
 * moves `START_DATE`, `REGISTRATION_DATE` and `COMPETITION_TITLE` on a year,
-  sets `MAIN_TEAM`, clears `OBSERVER_TEAMS` and `END_DATE`, and drops the old
-  `TEAMS`
+  sets `MAIN_TEAM`, clears `END_DATE`, and drops the old `TEAMS` and
+  `OBSERVER_TEAMS`
 * clears the activity and weather caches, and starts everything again
 
 It connects to the database as the `mysql-freezing` aliases do, when
@@ -46,13 +46,13 @@ comments in `.env` too, which it leaves alone.
   email to the registration address, and from the captains linking their clubs
   on the site; see [the registration receiver](../infra/README.md#the-team-allocation).
   Nothing goes in `.env` for them.
-* Observer teams (ringer teams) still do: add each one's id to `OBSERVER_TEAMS`,
-  add `url: /pointless/club/<id>` to `leaderboards/pointless.yml` to link its
-  leaderboard from the header, and restart:
-
-```bash
-cd /opt/compose && docker compose up -d
-```
+* Nor do club leaderboards (ringer teams): a registered rider adds the club
+  from their profile, at `/my/clubs`. To link its leaderboard from the header,
+  add `url: /pointless/club/<id>` to `leaderboards/pointless.yml`. To take one
+  away, delete its row from `teams`. The rollover empties `teams`, so clubs are
+  added afresh each season.
+* Riders only in the main club drop off the leaderboards by themselves once
+  the allocation names riders beyond the captains.
 
 ## Past seasons from backups
 

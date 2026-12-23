@@ -13,6 +13,7 @@ from flask import (
 )
 from sqlalchemy import text
 
+from freezing.common import allocation
 from freezing.model import meta
 from freezing.model.orm import Athlete, Team
 from freezing.web.config import config
@@ -491,7 +492,7 @@ def segment_leaderboard(segment):
 @blueprint.route("/club/<int:team_id>")
 def club(team_id):
     team = meta.scoped_session().get(Team, team_id)
-    if team_id not in config.OBSERVER_TEAMS or not team:
+    if not allocation.has_club_leaderboard(team, config.MAIN_TEAM):
         abort(404)
     q = text("""
         select
