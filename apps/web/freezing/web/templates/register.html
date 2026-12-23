@@ -76,7 +76,7 @@
             <p>
                 You should use this registration process whether you are signing up as a
                 <em>competitor</em> (on a team) or a <em>friend</em> (not on a team).
-                Friends just choose a different path on step 5.
+                Friends just choose a different path on step 4.
             </p>
             <p>
                 <strong>
@@ -93,7 +93,7 @@
             </h3>
             <div class="alert alert-info">
                 If you do not reach the step that tells you your registration is
-                complete (<strong>step 5</strong>), you will not be signed up for
+                complete (after <strong>step 4</strong>), you will not be signed up for
                 the competition. If you wander by mistake, just head back to the
                 <a href="/">homepage</a>, click <em>Register Now</em> and finish your registration.
                 <strong>If the site does not state that you're registered, you're not registered.</strong>
@@ -214,7 +214,7 @@
                         <li>You can now continue to the next step.</li>
                     </ul>
                     <a class="btn btn-primary mb-1"
-                       href="/register?step={{ 'discord' if discord_linking else 'tribes' }}">Next</a>
+                       href="/register?step=discord">Next</a>
                 {% else %}
                     {% set club_url = "https://www.strava.com/clubs/" ~ main_team %}
                     {% set checking = "refresh" in request.args %}
@@ -296,7 +296,7 @@
                     </li>
                     <li>You can now continue to the next step.</li>
                 </ul>
-                <a class="btn btn-primary mb-1" href="/register?step=tribes">Next</a>
+                <a class="btn btn-primary mb-1" href="/register?step=form">Next</a>
             {% else %}
                 <ul>
                     <li>
@@ -357,161 +357,154 @@
         >{# djlint:on #}
                     </a>
                     <a class="btn btn-outline-secondary mb-1"
-                       href="/register?step=tribes">Skip</a>
+                       href="/register?step=form">Skip</a>
+                </div>
+            {% endif %}
+        {% elif step == "form" %}
+            <h3 class="mb-3">
+                <strong>Step 4.</strong>
+                <span>Fill Out the Registration Form</span>
+            </h3>
+            {% if athlete.registered %}
+                <ul>
+                    <li>Congratulations! You have already filled out the registration form.</li>
+                    <li>You can now continue to the next step.</li>
+                </ul>
+                <a class="btn btn-primary mb-1" href="/register?step=complete">Next</a>
+            {% else %}
+                <ul>
+                    <li>
+                        Now that you've connected your Strava account you can proceed to fill
+                        out the registration form.
+                    </li>
+                    <li>
+                        The form will ask for your name, email address and various
+                        competition-related details.
+                    </li>
+                    <li>
+                        This information will be used when we organize teams or need to contact
+                        you.
+                        <ul>
+                            <li>
+                                If you are just playing as a <em>Friend of BAFS</em>, and not
+                                participating in the main competition, then please click the
+                                Friend of BAFS button below.
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <a class="btn btn-primary mb-1 btn-lg"
+                       href="{{ registration_site }}freezing-saddles-2027-registration/?stravanumber={{ athlete.id }}">Registration Form</a>
+                    <a class="btn btn-outline-secondary mb-1"
+                       href="https://freezingsaddles.info/friends/">Friend of BAFS</a>
                 </div>
             {% endif %}
         {% elif step == "tribes" %}
             <h3 class="mb-3">
-                <strong>Step {{ 4 if discord_linking else 3 }}.</strong>
-                <span>Join your Bike Tribes</span>
+                Choose your Bike Tribes <small class="text-muted">(optional)</small>
             </h3>
-            {% if tribes %}
-                <ul>
-                    <li>Congratulations! You have already chosen your bike tribes.</li>
-                    <li>You can now continue to the next step.</li>
-                </ul>
-                <a class="btn btn-primary mb-1" href="/register?step=form">Next</a>
-            {% else %}
-                <p>
-                    Your selections will be visible to others, and you will show up on the
-                    corresponding leaderboards. If you don't want to fill anything in, just
-                    leave it blank.
-                </p>
-                <form method="post" action="/tribes/my">
-                    <input type="hidden" name="next" value="register" />
-                    {% for group in tribal_groups %}
-                        <div class="row mb-3 align-items-center">
-                            <label for="tribe-{{ group.id }}"
-                                   class="col-sm-5 col-lg-4 col-form-label">
-                                {{ group.name }}
-                            </label>
-                            <div class="col-sm-7 col-lg-8">
-                                <select name="{{ group.id }}"
-                                        id="tribe-{{ group.id }}"
-                                        class="form-select">
-                                    <option></option>
-                                    {% for tribe in group.tribes %} {% if tribe ==
-                                        tribes.get(group.name) %}
-                                        <option selected>{{ tribe }}</option>
-                                    {% else %}
-                                        <option>{{ tribe }}</option>
-                                    {% endif %}
-                    {% endfor %}
-                </select>
-                </div>
-                </div>
-            {% endfor %}
-            <button type="submit" class="btn btn-primary mb-1 mt-2 w-100">Next</button>
+            <p>
+                Your selections will be visible to others, and you will show up on the
+                corresponding leaderboards. If you don't want to fill anything in, just
+                leave it blank.
+            </p>
+            <form method="post" action="/tribes/my">
+                <input type="hidden" name="next" value="register" />
+                {% for group in tribal_groups %}
+                    <div class="row mb-3 align-items-center">
+                        <label for="tribe-{{ group.id }}"
+                               class="col-sm-5 col-lg-4 col-form-label">
+                            {{ group.name }}
+                        </label>
+                        <div class="col-sm-7 col-lg-8">
+                            <select name="{{ group.id }}"
+                                    id="tribe-{{ group.id }}"
+                                    class="form-select">
+                                <option></option>
+                                {% set chosen = tribes.get(group.name) %}
+                                {% for tribe in group.tribes %}
+                                    <option {{ "selected" if tribe == chosen }}>{{ tribe }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                {% endfor %}
+                <button type="submit"
+                        class="btn btn-primary mb-1 mt-2 w-100">Done</button>
             </form>
-        {% endif %}
-{% elif step == "form" %}
-    <h3 class="mb-3">
-        <strong>Step {{ 5 if discord_linking else 4 }}.</strong>
-        <span>Fill Out the Registration Form</span>
-    </h3>
-    {% if athlete.registered %}
-        <ul>
-            <li>Congratulations! You have already filled out the registration form.</li>
-            <li>You can now continue to the next step.</li>
-        </ul>
-        <a class="btn btn-primary mb-1" href="/register?step=complete">Next</a>
-    {% else %}
-        <ul>
-            <li>
-                Now that you've connected your Strava account you can proceed to fill
-                out the registration form.
-            </li>
-            <li>
-                The form will ask for your name, email address and various
-                competition-related details.
-            </li>
-            <li>
-                This information will be used when we organize teams or need to contact
-                you.
-                <ul>
-                    <li>
-                        If you are just playing as a <em>Friend of BAFS</em>, and not
-                        participating in the main competition, then please click the
-                        Friend of BAFS button below.
-                    </li>
-                </ul>
-            </li>
-        </ul>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-primary mb-1 btn-lg"
-               href="{{ registration_site }}freezing-saddles-2027-registration/?stravanumber={{ athlete.id }}">Registration Form</a>
-            <a class="btn btn-outline-secondary mb-1"
-               href="https://freezingsaddles.info/friends/">Friend of BAFS</a>
-        </div>
-    {% endif %}
-{% elif step == "complete" %}
-    <h3 class="mb-3">Registration Complete</h3>
-    <ul>
-        <li>
-            Congratulations! Your registration is complete.
+        {% elif step == "complete" %}
+            <h3 class="mb-3">Registration Complete</h3>
             <ul>
                 <li>
-                    {% if "friend" in request.args %}
-                        Please check your inbox or spam folder to confirm your email address.
-                        You will not be on the mailing list unless you click on the link to confirm.
-                        If you don't receive the email, please
-                        <a rel="noreferrer"
-                           target="_blank"
-                           href="{{ registration_site }}contact-form/">contact us</a>.
-                    {% else %}
-                        Expect to receive a registration confirmation email and then later a second
-                        email asking you to confirm your email subscription.
-                        If you don't receive the email, please
-                        <a rel="noreferrer"
-                           target="_blank"
-                           href="{{ registration_site }}contact-form/">contact us</a>.
-                    {% endif %}
-                </li>
-            </ul>
-        </li>
-        <li>
-            You may now return to the home page and await the start of the
-            competition.
-        </li>
-        <li>
-            If you need to change your registration, or have any questions, please
-            <a rel="noreferrer"
-               target="_blank"
-               href="{{ registration_site }}contact-form/">contact us</a>.
-        </li>
-        <li>
-            <strong>Remember that miles count starting from January
-            1<sup>st</sup>.</strong>
-            <ul>
-                <li>
-                    You should be riding from the start of the new year, even before you
-                    are assigned to a team.
+                    Congratulations! Your registration is complete.
+                    <ul>
+                        <li>
+                            {% if "friend" in request.args %}
+                                Please check your inbox or spam folder to confirm your email address.
+                                You will not be on the mailing list unless you click on the link to confirm.
+                                If you don't receive the email, please
+                                <a rel="noreferrer"
+                                   target="_blank"
+                                   href="{{ registration_site }}contact-form/">contact us</a>.
+                            {% else %}
+                                Expect to receive a registration confirmation email and then later a second
+                                email asking you to confirm your email subscription.
+                                If you don't receive the email, please
+                                <a rel="noreferrer"
+                                   target="_blank"
+                                   href="{{ registration_site }}contact-form/">contact us</a>.
+                            {% endif %}
+                        </li>
+                    </ul>
                 </li>
                 <li>
-                    <strong>If you don't ride at the start of the year, you won't be put on a
-                    team</strong>
-                    unless you
+                    You may now return to the home page and await the start of the
+                    competition.
+                </li>
+                <li>
+                    If you need to change your registration, or have any questions, please
                     <a rel="noreferrer"
                        target="_blank"
-                       href="{{ registration_site }}contact-form/">contact us</a>
-                    in advance.
+                       href="{{ registration_site }}contact-form/">contact us</a>.
+                </li>
+                <li>
+                    <strong>Remember that miles count starting from January
+                    1<sup>st</sup>.</strong>
+                    <ul>
+                        <li>
+                            You should be riding from the start of the new year, even before you
+                            are assigned to a team.
+                        </li>
+                        <li>
+                            <strong>If you don't ride at the start of the year, you won't be put on a
+                            team</strong>
+                            unless you
+                            <a rel="noreferrer"
+                               target="_blank"
+                               href="{{ registration_site }}contact-form/">contact us</a>
+                            in advance.
+                        </li>
+                    </ul>
                 </li>
             </ul>
-        </li>
-    </ul>
-    {% if not "friend" in request.args %}
-        <div class="alert alert-info">
-            <strong>Registering is no guarantee you'll be placed on a team.</strong>
-            If you don't ride at the start of the year, you won't be placed on a team.
-            Some late registrants always wind up on the waitlist—if we don't have
-            enough captains or we can't form equal teams. Don't worry, most people on
-            the waitlist wind up on a team before the season is out. Just remember
-            to keep riding.
-        </div>
-    {% endif %}
-    <a class="btn btn-primary btn-lg me-auto mb-1 px-5" href="/">Done</a>
-{% endif %}
-</div>
+            {% if not "friend" in request.args %}
+                <div class="alert alert-info">
+                    <strong>Registering is no guarantee you'll be placed on a team.</strong>
+                    If you don't ride at the start of the year, you won't be placed on a team.
+                    Some late registrants always wind up on the waitlist—if we don't have
+                    enough captains or we can't form equal teams. Don't worry, most people on
+                    the waitlist wind up on a team before the season is out. Just remember
+                    to keep riding.
+                </div>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a class="btn btn-primary btn-lg mb-1 px-5" href="/">Done</a>
+                <a class="btn btn-outline-primary mb-1"
+                   href="/register?step=tribes">Choose your Bike Tribes</a>
+            </div>
+        {% endif %}
+    </div>
 {% endblock %}
 {% block foot %}
     {% if step == "login" %}

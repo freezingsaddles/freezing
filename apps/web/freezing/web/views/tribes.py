@@ -157,5 +157,5 @@ def post_my():
         meta.scoped_session().execute(Tribe.__table__.insert(), my_tribes)
 
     # Names, not urls: nothing the browser sends reaches redirect() as a url.
-    after = {"register": url_for("general.register", step="form")}
+    after = {"register": url_for("general.index")}
     return redirect(after.get(request.form.get("next"), url_for(".leaderboard")))
