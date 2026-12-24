@@ -27,7 +27,7 @@ jobs:
           java-version: 25
       - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
       - name: Launch Scala Steward
-        uses: scala-steward-org/scala-steward-action@3e5cae868160200afda12b57c150e56cede989ab # v2.97.0
+        uses: scala-steward-org/scala-steward-action@65488ff3663eccd31904d6e6a829f01fd761e1c6 # v2.98.0
         with:
           # The Freezing Saddles GitHub App, installed on the org. Its ids are not
           # secrets; only its private key is.
