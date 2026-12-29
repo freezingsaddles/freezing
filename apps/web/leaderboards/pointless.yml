@@ -156,6 +156,8 @@ prizes:
     category: active
   - url: /pointless/hashtag/withkid
     category: kids
+  - url: /pointless/hashtag/withpet
+    category: active
   - url: /pointless/generic/rosshillloop
     category: unsponsored
   - url: /pointless/hashtag/bikeshare

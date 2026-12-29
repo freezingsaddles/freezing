@@ -479,6 +479,21 @@ tags:
     sponsors: [1272438]
     rank_by: miles
 
+  - tag: withpet
+    name: Ride with Your Pet
+    description: |
+      Take your dog, cat or other pet on a ride, in a trailer, bakfiets, backpack,
+      basket or the like; borrowing someone else's pet is fine. Keep them warm and cozy!
+      Add a photo of your pet on the ride and tag the <em>photo</em> (not the ride)
+      with <code>#withpet</code> in its description on Strava. Most rides with a tagged
+      pet photo wins: the sponsor buys the winner's pet a prize from a local pet store, or
+      donates to a local animal organization in their honor, winner's choice.
+    discord: 1587218327871422665
+    freezebot: true
+    sponsors: [106724601]
+    photo_tags: true
+    rank_by: rides
+
   - tag: Yum
     name: Yum
     description: |
