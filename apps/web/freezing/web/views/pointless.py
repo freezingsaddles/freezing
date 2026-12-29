@@ -29,6 +29,7 @@ from freezing.web.utils.hashboard import load_hashtag
 from freezing.web.utils.paging import requested_page
 from freezing.web.utils.rules import can_edit, rules_context, save_rules
 from freezing.web.utils.segboard import load_segment
+from freezing.web.views.general import tag_page
 
 blueprint = Blueprint("pointless", __name__)
 
@@ -367,6 +368,10 @@ def _load_sponsor(sponsor: int):
 @blueprint.route("/hashtag/<string:hashtag>")
 def hashtag_leaderboard(hashtag):
     meta = load_hashtag(hashtag)
+    # A tag scored by a board of its own goes there, unless it has a board here too.
+    page = tag_page(hashtag.lower())
+    if not meta and not page.startswith("hashtag/"):
+        return redirect(f"/pointless/{page}")
     ht = meta.tag if meta else hashtag
     rank_by = meta.rank_by if meta else "miles"
     default_view = meta.default_view if meta else None
