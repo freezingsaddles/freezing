@@ -1,0 +1,117 @@
+---
+title: Ramp Up
+description: |
+  How many consecutive days can you ride, going farther every single day? Each day's
+  rides must add up to at least the previous day's miles, rounded down, plus two.
+  Missing a day or falling short ends the streak, and that day starts a new one.
+  Score is your longest streak in days, plus a bonus point for each full week of every
+  other streak. Tag a ride <code>#RampUp</code> to play; every ride you log then counts.
+discord: 1587607252867748003
+sponsors: [380419]
+fields:
+  - name: athlete_id
+    visible: false
+  - name: athlete_name
+    label: Rider
+    type: athlete
+  - name: longest
+    label: Longest Streak
+    type: number
+    format: "{0:,.0f}"
+  - name: bonus
+    label: Bonus
+    type: number
+    format: "{0:,.0f}"
+  - name: current
+    label: Current Streak
+    type: number
+    format: "{0:,.0f}"
+  - name: score
+    label: Score
+    type: number
+    format: "{0:,.0f}"
+    rank_by: true
+common: |
+  with players as (
+    select distinct athlete_id from rides where name like '%#rampup%'
+  ),
+  days as (
+    select R.athlete_id, R.competition_date as day, sum(R.distance) as miles
+    from rides R
+      join players P on P.athlete_id = R.athlete_id
+    group by R.athlete_id, R.competition_date
+  ),
+  paced as (
+    select
+      D.*,
+      lag(D.day) over w as prev_day,
+      lag(D.miles) over w as prev_miles
+    from days D
+    window w as (partition by D.athlete_id order by D.day)
+  ),
+  marked as (
+    -- A day that doesn't extend a streak is day one of the next.
+    select
+      P.*,
+      not coalesce(
+        datediff(P.day, P.prev_day) = 1 and P.miles >= floor(P.prev_miles) + 2, false
+      ) as fresh
+    from paced P
+  ),
+  numbered as (
+    select
+      M.*,
+      sum(M.fresh) over (partition by M.athlete_id order by M.day rows unbounded preceding)
+        as streak
+    from marked M
+  ),
+  streaks as (
+    select athlete_id, streak, count(*) as length, max(day) as last_day
+    from numbered
+    group by athlete_id, streak
+  )
+query: |
+  select
+    A.id as athlete_id,
+    A.display_name as athlete_name,
+    max(S.length) as longest,
+    sum(floor(S.length / 7)) - floor(max(S.length) / 7) as bonus,
+    -- Still alive if its last day is the latest the competition has reached.
+    max(case when S.last_day >= (select max(competition_date) from rides) - interval 1 day
+        then S.length else 0 end) as current,
+    max(S.length) + sum(floor(S.length / 7)) - floor(max(S.length) / 7) as score
+  from streaks S
+    join lbd_athletes A on A.id = S.athlete_id
+  group by A.id, A.display_name
+  order by score desc, longest desc, athlete_name asc
+yours:
+  title: Your Days
+  description: |
+    Each day you rode, the streak it belongs to, and how far the next day must go to
+    keep it alive.
+  fields:
+    - name: ride_date
+      label: Date
+      type: date
+      format: "%b %-d"
+    - name: miles
+      label: Miles
+      type: number
+      format: "{0:,.1f}"
+    - name: streak_day
+      label: Streak Day
+      type: number
+      format: "{0:,.0f}"
+    - name: next_needs
+      label: Next Day Needs
+      type: number
+      format: "{0:,.0f}"
+  query: |
+    select
+      timestamp(N.day) as ride_date,
+      N.miles,
+      row_number() over (partition by N.streak order by N.day) as streak_day,
+      floor(N.miles) + 2 as next_needs
+    from numbered N
+    where N.athlete_id = :athlete_id
+    order by N.day desc

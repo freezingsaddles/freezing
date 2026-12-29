@@ -59,6 +59,7 @@ custom_tag_pages = {
     "foodrescue": "generic/foodrescue",
     "fsrealsuppleride": "generic/suppleride",
     "kidical": "generic/kidmiles",
+    "rampup": "generic/rampup",
     "rosshillloop": "generic/rosshillloop",
     "withkid": "generic/pointlesskids",
     "poggio": "segment/650024",

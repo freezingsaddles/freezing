@@ -154,7 +154,7 @@ prizes:
     category: hidden
   - url: /pointless/hashtag/publicartfinder
     category: active
-  - url: /pointless/hashtag/RampUp
+  - url: /pointless/generic/rampup
     category: active
   - url: /pointless/hashtag/withkid
     category: kids
