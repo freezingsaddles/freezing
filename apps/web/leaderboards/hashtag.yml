@@ -360,6 +360,19 @@ tags:
     friendless: true
     min_miles: 1
 
+  - tag: RampUp
+    name: Ramp Up
+    description: |
+      How many consecutive days can you ride, going farther every single day? Each day's
+      rides must add up to at least the previous day's miles, rounded down, plus two.
+      Missing a day or falling short ends the streak, and that day can start a new one.
+      Score is your longest streak in days, plus a bonus point for each full week of every
+      other streak. Tag rides with <code>#RampUp</code> in the ride title. The sponsor
+      scores the streaks; see the rules.
+    discord: 1587607252867748003
+    sponsors: [380419]
+    rank_by: judged
+
   - tag: scavhunt
     name: Photo Scavenger Hunt
     description: |
