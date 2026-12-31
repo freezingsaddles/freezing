@@ -1,0 +1,59 @@
+---
+title: The Distance (Salmon Century)
+description: |
+  <p>
+    For our quick but more durable salmon, a prize of TWO (2); count them: one, two; salmon
+    fillets. The catch (or net, if you will): you have to complete the
+    <a href="https://www.strava.com/segments/42572716" target="_blank" rel="noreferrer">Salmon Century</a>
+    segment, all 100 miles of it, in the fastest time of the season.
+  </p>
+  <p>
+    The other catch: at least 5 people need to compete for this title. It would be a little
+    silly if only two people were crazy enough to do this&hellip; Additional bonuses may be
+    awarded for beating the current KOM &#x1F609;. E-bike rides don't count. Happy swimming!
+  </p>
+discord: 1575131434627367033
+sponsors: [110458638]
+fields:
+  - name: athlete_id
+    visible: false
+  - name: athlete_name
+    label: Rider
+    type: athlete
+  - name: attempts
+    label: Completed
+    type: number
+    format: "{0:,.0f}"
+  - name: best_time
+    label: Best Time
+    type: number
+    formatx: "{hours:0}:{minutes:02}:{seconds:02}"
+    rank_by: true
+  - name: ride_ids
+    visible: false
+query: |
+  with swims as (
+    select
+      R.athlete_id,
+      count(*) as attempts,
+      -- Only a decimal is given its formatx.
+      cast(min(E.elapsed_time) as decimal(10)) as best_time,
+      group_concat(distinct hex(R.id)) as ride_ids
+    from ride_efforts E
+      join rides R on R.id = E.ride_id
+    where E.segment_id = 42572716
+      and coalesce(R.ride_type, '') not in ('EBikeRide', 'EMountainBikeRide')
+    group by R.athlete_id
+  )
+  select
+    A.id as athlete_id,
+    A.display_name as athlete_name,
+    S.attempts,
+    S.best_time,
+    floor(S.best_time / 3600) as hours,
+    floor(S.best_time / 60) % 60 as minutes,
+    S.best_time % 60 as seconds,
+    S.ride_ids
+  from swims S
+    join lbd_athletes A on A.id = S.athlete_id
+  order by S.best_time asc, athlete_name asc

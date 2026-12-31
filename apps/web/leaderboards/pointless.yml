@@ -86,6 +86,8 @@ prizes:
     category: active
   - url: /pointless/generic/alaska
     category: active
+  - url: /pointless/generic/thedistance
+    category: active
   - url: /pointless/generic/elevation
     category: active
   - url: /pointless/generic/sisyphus
