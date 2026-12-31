@@ -1,0 +1,74 @@
+---
+title: The Political Cycle
+description: |
+  <p>
+    Do you feel like we're stuck in an endless cycle, where one moment we see a glimmer of
+    hope and begin to accelerate toward progress, then suddenly we hit a blockade followed by
+    a steep yet predictable uphill climb, only to end up practically where we started? Do you
+    love biking in circles while dodging tourists and law enforcement? This is the Pointless
+    Prize for you!
+  </p>
+  <p>
+    Ride loops of the U.S. Capitol on
+    <a href="https://www.strava.com/segments/42699692" target="_blank" rel="noreferrer">The Political Cycle (clockwise)</a>
+    and
+    <a href="https://www.strava.com/segments/42698642" target="_blank" rel="noreferrer">The Political Cycle (counterclockwise)</a>,
+    both starting and ending either side of the east front steps. Most loops in either
+    direction wins, the shorter total time breaking a tie; the most in each direction get
+    honorable mentions. E-bike rides don't count: The Political Cycle is a total grind.
+  </p>
+discord: 1587998896242819072
+sponsors: [117157198]
+fields:
+  - name: athlete_id
+    visible: false
+  - name: athlete_name
+    label: Rider
+    type: athlete
+  - name: clockwise
+    label: Clockwise
+    type: number
+    format: "{0:,.0f}"
+  - name: counterclockwise
+    label: Counterclockwise
+    type: number
+    format: "{0:,.0f}"
+  - name: loops
+    label: Loops
+    type: number
+    format: "{0:,.0f}"
+    rank_by: true
+  - name: hours
+    label: Total Time
+    type: number
+    formatx: "{hours:0}:{minutes:02}:{seconds:02}"
+  - name: ride_ids
+    visible: false
+query: |
+  with loops as (
+    select
+      R.athlete_id,
+      sum(E.segment_id = 42699692) as clockwise,
+      sum(E.segment_id = 42698642) as counterclockwise,
+      count(*) as loops,
+      sum(E.elapsed_time) as total_time,
+      group_concat(distinct hex(R.id)) as ride_ids
+    from ride_efforts E
+      join rides R on R.id = E.ride_id
+    where E.segment_id in (42699692, 42698642)
+      and coalesce(R.ride_type, '') not in ('EBikeRide', 'EMountainBikeRide')
+    group by R.athlete_id
+  )
+  select
+    A.id as athlete_id,
+    A.display_name as athlete_name,
+    L.clockwise,
+    L.counterclockwise,
+    L.loops,
+    floor(L.total_time / 3600) as hours,
+    floor(L.total_time / 60) % 60 as minutes,
+    L.total_time % 60 as seconds,
+    L.ride_ids
+  from loops L
+    join lbd_athletes A on A.id = L.athlete_id
+  order by L.loops desc, L.total_time asc, athlete_name asc
