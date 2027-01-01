@@ -108,6 +108,7 @@ jobs:
             docker compose pull $services
             docker compose up -d $services
             docker image prune -f
+            bin/check-running.sh $services
 
   test:
     needs: [deploy]
