@@ -276,6 +276,7 @@ tags:
     rank_by: days
 
   - tag: lolfunny
+    alt: lol-funny
     name: LOL Funny
     description: |
       Ride 1+ miles and post a photo of something you find that is laugh-out-loud funny to YOU.
@@ -480,6 +481,7 @@ tags:
     rank_by: miles
 
   - tag: withpet
+    alt: with-pet
     name: Ride with Your Pet
     description: |
       Take your dog, cat or other pet on a ride, in a trailer, bakfiets, backpack,
