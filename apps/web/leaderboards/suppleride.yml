@@ -27,7 +27,7 @@ query: |
       R.distance,
       case
         when R.name like '%#cabi%' collate utf8mb4_general_ci then 2
-        else 
+        else
           cast(
             regexp_substr(R.name, '(?<=#FSrealsuppleride)[0-9.]+')
             as double precision

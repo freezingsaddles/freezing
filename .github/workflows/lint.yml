@@ -57,3 +57,5 @@ jobs:
         run: uv run --no-sync djlint apps/web/freezing/web/templates
       - name: pymarkdown
         run: uv run --no-sync pymarkdown scan apps/web
+      - name: yamllint
+        run: uv run --no-sync yamllint --strict apps/web/leaderboards

@@ -47,7 +47,7 @@ query: |
     rides R on R.athlete_id = A.id join
     alaska_rides AR on AR.ride_id = R.id join
     salmon_rides SR on SR.ride_id = R.id
-  group by  
+  group by
     A.id, A.display_name
   order by
     salmon_laps desc, athlete_name asc
