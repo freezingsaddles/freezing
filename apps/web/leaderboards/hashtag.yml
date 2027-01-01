@@ -72,7 +72,6 @@ tags:
       Follow the hashtag with the item from the bingo card, as in <code>#bingo military flag</code> (for a bingo card <em>Flag (Military)</em>), so the photo can be matched to the right square.
       If you want to add commentary, just separate it with punctuation or a dash, like <code>#bingo military flag - this one was on a ride to the grocery store</code>.
     photo_tags: true
-    rank_by: days
     discord: 1573024035468738782
     sponsors: [3487165]
     default_view: photos
@@ -135,7 +134,7 @@ tags:
     name: Calvinball
     description: |
       <p>There will be multiple Calvinballs thrown out into the wild for folks to find and hide. Please remember this is a “hot potato” game, not a “make this really hard to find” game.</p>
-      <p>The ball (shape may be a water bottle or similar–I will post pic of each Calvinball that's deployed so you know what you're looking for) needs to be placed in “public” areas. 
+      <p>The ball (shape may be a water bottle or similar–I will post pic of each Calvinball that's deployed so you know what you're looking for) needs to be placed in “public” areas.
       Do not put the ball on or adjacent to military or government installations (i.e., on the grounds at the Pentagon or outside the gate at Ft Myer is a no-no). Take a picture that
       clearly shows where the ball is “hiding” so that seekers will have a good chance of finding it. Please place the ball during daylight hours to make the location clearer and don't
       hold onto the ball for more than a few hours before redeploying it.</p>
