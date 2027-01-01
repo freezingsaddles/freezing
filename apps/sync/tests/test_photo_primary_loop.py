@@ -42,6 +42,7 @@ def write(sync, ride, photos, stored):
     """Run a photo pass with `stored` already in the database."""
     session = MagicMock()
     session.query.return_value.filter_by.return_value = stored
+    session.get.return_value = None
     with patch("freezing.sync.data.photos.meta") as meta:
         meta.scoped_session.return_value = session
         sync.write_ride_photos_nonprimary(photos, ride, 1000)
@@ -105,3 +106,54 @@ def test_the_count_stops_where_the_backoff_does(ride):
     for _ in range(5):
         _schedule_next_fetch(ride)
     assert ride.photos_fetched == MAX_FETCHES
+
+
+def test_a_photo_another_sync_has_just_added_is_not_added_again(sync, ride):
+    """It is not among the ride's photos as our transaction sees them."""
+    theirs = RidePhoto(id="a", ride_id=1, primary=True)
+    session = MagicMock()
+    session.query.return_value.filter_by.return_value = []
+    session.get.return_value = theirs
+    with patch("freezing.sync.data.photos.meta") as meta:
+        meta.scoped_session.return_value = session
+        sync.write_ride_photos_nonprimary([photo("a", "#bridge")], ride, 1000)
+    assert not session.add.called
+    assert theirs.caption == "#bridge"
+    assert ride.detail_fetched is True
+
+
+def test_a_ride_whose_photos_cannot_be_written_backs_off(sync):
+    """After a failed flush, the ride cannot be read until a rollback."""
+    session = MagicMock()
+    broken = []
+
+    class FakeRide:
+        photos_fetched = 0
+        photos_resync_date = None
+        id = 1
+
+        @property
+        def athlete(self):
+            assert not broken, "read before the rollback"
+            return MagicMock()
+
+    def fail(*args):
+        broken.append(True)
+        raise RuntimeError("Duplicate entry")
+
+    fake = FakeRide()
+    session.rollback.side_effect = broken.clear
+    session.get.return_value = fake
+    session.query.return_value.filter_by.return_value.filter.return_value.filter.return_value = [
+        SimpleNamespace(id=1)
+    ]
+    with (
+        patch("freezing.sync.data.photos.meta") as meta,
+        patch("freezing.sync.data.photos.StravaClientForAthlete"),
+        patch.object(sync, "write_ride_photos_nonprimary", side_effect=fail),
+    ):
+        meta.scoped_session.return_value = session
+        sync.sync_photos()
+    assert fake.photos_fetched == 1
+    assert fake.photos_resync_date is not None
+    assert session.commit.called

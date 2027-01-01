@@ -1,10 +1,12 @@
 import threading
+from collections.abc import Callable
 from datetime import datetime
+from functools import wraps
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from greenstalk import Client
 
-from freezing.model import init_model
+from freezing.model import init_model, meta
 from freezing.model.msg.mq import DefinedTubes
 from freezing.sync.autolog import log
 from freezing.sync.config import config, init_logging
@@ -16,6 +18,24 @@ from freezing.sync.data.streams import StreamSync
 from freezing.sync.data.weather import WeatherSync
 from freezing.sync.exc import CompetitionOver
 from freezing.sync.subscribe import ActivityUpdateSubscriber
+
+
+def own_session(job: Callable[[], None]) -> Callable[[], None]:
+    """Give each run of a scheduled job a database session of its own.
+
+    The scheduler reuses its threads, and a session belongs to its thread. One
+    left open goes on reading the database as it was when it was opened, and
+    one left broken by an error fails whichever job comes along next.
+    """
+
+    @wraps(job)
+    def run() -> None:
+        try:
+            job()
+        finally:
+            meta.scoped_session.remove()
+
+    return run
 
 
 def main():
@@ -61,36 +81,41 @@ def main():
             # traceback. Asking for this by hand still gets an argument back.
             log.info(str(over))
 
-    scheduler.add_job(segmented_sync_activities, "cron", minute="50")
+    scheduler.add_job(own_session(segmented_sync_activities), "cron", minute="50")
 
     # Fetch ride details. A ride comes here either without them -- new from the
     # hourly scan, or cropped since -- or because its efforts are due another
     # look, which happens to every ride four times over its first eleven days.
     # Photo sync asks for one too when a ride has photos but none of them is
     # the primary.
-    scheduler.add_job(activity_sync.sync_rides_detail, "interval", minutes=5)
+    scheduler.add_job(
+        own_session(activity_sync.sync_rides_detail), "interval", minutes=5
+    )
 
     # Fetch the GPS tracks of rides that have none. Strava serves streams
     # late, so a ride often arrives without one, and a trimmed ride needs its
     # track read again; the detail sync asks for both on its own schedule.
-    scheduler.add_job(stream_sync.sync_streams, "interval", minutes=5)
+    scheduler.add_job(own_session(stream_sync.sync_streams), "interval", minutes=5)
 
     # Sync weather every hour
-    scheduler.add_job(weather_sync.sync_weather, "cron", minute="45")
+    scheduler.add_job(own_session(weather_sync.sync_weather), "cron", minute="45")
 
     # Sync athletes every hour
-    scheduler.add_job(athlete_sync.sync_athletes, "cron", minute="30")
+    scheduler.add_job(own_session(athlete_sync.sync_athletes), "cron", minute="30")
 
     # Federal office closures, for the Michigander prize's snow days. OPM
     # announces a closure the evening before or early that morning.
     scheduler.add_job(
-        opm_sync.sync_closures, "cron", hour="6,18", timezone=config.TIMEZONE
+        own_session(opm_sync.sync_closures),
+        "cron",
+        hour="6,18",
+        timezone=config.TIMEZONE,
     )
 
     # Look for photos due a fetch. Only rides whose backoff has come round are
     # read, so this costs one indexed query on the passes where none have.
     scheduler.add_job(
-        photo_sync.sync_photos,
+        own_session(photo_sync.sync_photos),
         "interval",
         seconds=POLL_INTERVAL.total_seconds(),
         max_instances=1,

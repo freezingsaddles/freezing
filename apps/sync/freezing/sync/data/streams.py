@@ -98,13 +98,14 @@ class StreamSync(BaseSync):
                     self.logger.info(f"No streams for {ride!r} yet")
                     ride.track_fetched = None
             except Exception:
-                self.logger.exception(
-                    "Error fetching/writing activity streams for "
-                    "{}, athlete {}".format(ride, ride.athlete),
-                    exc_info=True,
-                )
+                # First, as a failed write leaves the ride unreadable until then.
                 session.rollback()
+                self.logger.exception(
+                    f"Error fetching/writing activity streams for {ride_id}"
+                )
                 ride = session.get(Ride, ride_id)
+                if ride is None:
+                    continue
                 # Out of the queue either way; the effort re-sync brings back
                 # anything still worth asking about.
                 ride.track_fetched = None
