@@ -105,14 +105,15 @@ class PhotoSync(BaseSync):
                 # We don't display thumbnails (SmallSize) because they are too
                 # small, so don't sync them anymore.
             except Exception:
-                self.logger.exception(
-                    "Error fetching/writing "
-                    "non-primary photos activity "
-                    "{}, athlete {}".format(ride.id, ride.athlete),
-                    exc_info=True,
-                )
+                # Before anything else: after a failed write the session will
+                # not so much as read the ride until it is rolled back.
                 session.rollback()
+                self.logger.exception(
+                    f"Error fetching/writing non-primary photos activity {ride_id}"
+                )
                 ride = session.get(Ride, ride_id)
+                if ride is None:
+                    continue
             # A ride whose fetch keeps failing backs off like any other, rather
             # than being retried on every pass for the rest of the season.
             _schedule_next_fetch(ride)
@@ -149,10 +150,15 @@ class PhotoSync(BaseSync):
             if activity_photo.caption and "#nobafs" in activity_photo.caption.lower():
                 continue
 
-            # If it's already in the db, then skip it.
-            photo = existing_photos.get(activity_photo.unique_id)
+            # If it's already in the db, then skip it. The webhook and detail
+            # syncs write photos too, and may have added this one since our
+            # transaction began; only a locking read would show it to us.
+            photo = existing_photos.pop(
+                activity_photo.unique_id, None
+            ) or meta.scoped_session().get(
+                RidePhoto, activity_photo.unique_id, with_for_update=True
+            )
             if photo:
-                del existing_photos[activity_photo.unique_id]
                 found_primary = found_primary or photo.primary
             else:
                 self.logger.info(

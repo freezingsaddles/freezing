@@ -442,12 +442,13 @@ class ActivitySync(BaseSync):
                 session.commit()
 
             except Exception:
+                # First, as a failed write leaves the ride unreadable until then.
+                session.rollback()
                 self.logger.exception(
                     "Error fetching/writing activity detail {}, athlete {}".format(
                         ride.id, ride.athlete
                     )
                 )
-                session.rollback()
 
     def delete_activity(self, *, athlete_id: int, activity_id: int):
         session = meta.scoped_session()
