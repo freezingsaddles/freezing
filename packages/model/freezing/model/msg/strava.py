@@ -2,7 +2,7 @@ import enum
 from datetime import UTC, datetime
 from typing import Any
 
-from marshmallow import fields, pre_load
+from marshmallow import EXCLUDE, fields, pre_load
 
 from . import BaseMessage, BaseSchema
 
@@ -85,6 +85,10 @@ class SubscriptionUpdateSchema(BaseSchema):
     """Represents a Webhook Event Subscription Update."""
 
     _model_class = SubscriptionUpdate
+
+    class Meta:
+        # Strava adds fields without notice, and refusing them loses the update.
+        unknown = EXCLUDE
 
     subscription_id = fields.Int()
     owner_id = fields.Int()
