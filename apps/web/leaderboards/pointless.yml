@@ -160,6 +160,8 @@ prizes:
     category: active
   - url: /pointless/generic/rampup
     category: active
+  - url: /pointless/generic/rushhour
+    category: active
   - url: /pointless/hashtag/withkid
     category: kids
   - url: /pointless/hashtag/withpet

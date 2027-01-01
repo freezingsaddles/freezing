@@ -1,0 +1,170 @@
+---
+title: Jackie Chan Memorial Rush Hour Prize
+description: |
+  <p>
+    Don't operate a car at peak car-operating time! The winner is the rider who cycles the most
+    miles during rush hour: 6&ndash;9 am and 3:30&ndash;7 pm, Monday to Friday, in the time zone
+    where the ride starts. Acoustic or e-bike, rural or urban, road, trail or bushwhacking, it
+    all counts.
+  </p>
+  <p>
+    Opt in by putting <code>#RushHour</code> in the title of any one ride; all your rush hour
+    miles then count, from the start of the competition. Only whole miles completed during each
+    rush hour count. DC is a company town, so
+    <a href="https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/#url=2027" target="_blank" rel="noreferrer">federal holidays</a>
+    don't: January 1, January 18 and February 15.
+  </p>
+  <p>
+    The winner receives a copy of <em>Life After Cars</em> by Naparstek, Gordon, and Goodyear,
+    and two Bike Lane Uprising legal notifications funded in their Discord username's honor.
+  </p>
+discord: 1588402762536976525
+sponsors: [95241487]
+fields:
+  - name: athlete_id
+    visible: false
+  - name: athlete_name
+    label: Rider
+    type: athlete
+  - name: rush_hours
+    label: Rush Hours
+    type: number
+    format: "{0:,.0f}"
+  - name: miles
+    label: Miles
+    type: number
+    format: "{0:,.0f}"
+    rank_by: true
+  - name: ride_ids
+    visible: false
+common: |
+  with rush_hours as (
+    select
+      D.day,
+      P.period,
+      timestamp(D.day, P.opens) as opens,
+      timestamp(D.day, P.closes) as closes
+    from (select distinct date(local_start_date) as day from rides) D
+      join (
+        select 'Morning' as period, time '06:00' as opens, time '09:00' as closes
+        union all
+        select 'Evening', time '15:30', time '19:00'
+      ) P
+    where weekday(D.day) < 5
+      -- Federal holidays.
+      and D.day not in ('2027-01-01', '2027-01-18', '2027-02-15')
+  ),
+  riders as (
+    select distinct athlete_id from rides where name like '%#rushhour%'
+  ),
+  commutes as (
+    -- The rush hours each ride touches, in seconds from its start.
+    select
+      R.id as ride_id,
+      R.athlete_id,
+      R.distance,
+      R.elapsed_time,
+      H.day,
+      H.period,
+      greatest(0, timestampdiff(second, R.local_start_date, H.opens)) as enters,
+      least(R.elapsed_time, timestampdiff(second, R.local_start_date, H.closes)) as leaves
+    from riders O
+      join rides R on R.athlete_id = O.athlete_id
+      join rush_hours H on H.closes > R.local_start_date
+        and H.opens < timestampadd(second, R.elapsed_time, R.local_start_date)
+  ),
+  legs as (
+    select
+      C.ride_id,
+      C.day,
+      C.period,
+      C.enters,
+      C.leaves,
+      lag(J.t) over (partition by C.ride_id, C.day, C.period order by J.i) as departs,
+      J.t as arrives
+    from commutes C
+      join ride_tracks T on T.ride_id = C.ride_id
+      join json_table(
+        T.time_stream, '$[*]' columns (i for ordinality, t int path '$')
+      ) J
+    where C.leaves - C.enters < C.elapsed_time
+  ),
+  tracked as (
+    -- Strava spaces a track's points evenly by distance, so the share of its
+    -- legs ridden in a rush hour is the share of its miles.
+    select
+      ride_id,
+      day,
+      period,
+      avg(
+        if(
+          arrives > departs,
+          greatest(0, least(arrives, leaves) - greatest(departs, enters)) / (arrives - departs),
+          departs >= enters and departs < leaves
+        )
+      ) as share
+    from legs
+    where departs is not null
+    group by ride_id, day, period
+  ),
+  ridden as (
+    -- A ride with no track is taken to have gone at a steady pace.
+    select
+      C.ride_id,
+      C.athlete_id,
+      C.day,
+      C.period,
+      C.distance * coalesce(T.share, (C.leaves - C.enters) / C.elapsed_time) as miles
+    from commutes C
+      left join tracked T
+        on T.ride_id = C.ride_id and T.day = C.day and T.period = C.period
+  ),
+  scored as (
+    select
+      athlete_id,
+      day,
+      period,
+      sum(miles) as ridden,
+      -- Rounded first, or three miles can add up to 2.9999999.
+      floor(round(sum(miles), 3)) as miles,
+      group_concat(hex(ride_id)) as ride_ids
+    from ridden
+    where miles > 0
+    group by athlete_id, day, period
+  )
+query: |
+  -- The default limit cuts ride_ids off at about a hundred rides.
+  select /*+ set_var(group_concat_max_len = 65536) */
+    A.id as athlete_id,
+    A.display_name as athlete_name,
+    sum(S.miles > 0) as rush_hours,
+    sum(S.miles) as miles,
+    group_concat(S.ride_ids) as ride_ids
+  from scored S
+    join lbd_athletes A on A.id = S.athlete_id
+  group by A.id, A.display_name
+  order by miles desc, athlete_name asc
+yours:
+  title: Your Rush Hours
+  description: The miles you rode in each rush hour, and the whole miles that count.
+  fields:
+    - name: day
+      label: Date
+      type: date
+      format: "%a %b %-d"
+    - name: period
+      label: Rush Hour
+    - name: ridden
+      label: Ridden
+      type: number
+      format: "{0:,.2f}"
+    - name: miles
+      label: Miles
+      type: number
+      format: "{0:,.0f}"
+  query: |
+    select timestamp(day) as day, period, ridden, miles
+    from scored
+    where athlete_id = :athlete_id
+      and exists (select 1 from lbd_athletes where id = :athlete_id)
+    order by day desc, period asc

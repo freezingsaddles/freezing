@@ -61,6 +61,7 @@ custom_tag_pages = {
     "kidical": "generic/kidmiles",
     "rampup": "generic/rampup",
     "rosshillloop": "generic/rosshillloop",
+    "rushhour": "generic/rushhour",
     "withkid": "generic/pointlesskids",
     "poggio": "segment/650024",
     "salmon": "segment/37893544",
