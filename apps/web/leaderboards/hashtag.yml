@@ -73,6 +73,7 @@ tags:
       If you want to add commentary, just separate it with punctuation or a dash, like <code>#bingo military flag - this one was on a ride to the grocery store</code>.
     photo_tags: true
     discord: 1573024035468738782
+    freezebot: true
     sponsors: [3487165]
     default_view: photos
     rank_by: judged
